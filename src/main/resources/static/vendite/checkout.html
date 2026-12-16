@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consegna · Atelier d’Auria</title><link rel="stylesheet" href="vendite.css">
+<header><a href="/">Atelier d’Auria</a><a href="index.html">Carrello</a></header>
+<main><h1>Consegna</h1><p role="status" id="stato"></p><form id="consegna">
+<label>Destinatario<input name="destinatario" maxlength="100" required autocomplete="name"></label>
+<label>Indirizzo<input name="indirizzo" maxlength="255" required></label>
+<label>Numero civico<input name="numeroCivico" maxlength="20" required></label>
+<label>CAP<input name="cap" maxlength="16" required autocomplete="postal-code"></label>
+<label>Comune<input name="comune" maxlength="100" required></label>
+<label>Provincia<input name="provincia" maxlength="100" required></label>
+<label>Telefono<input type="tel" name="telefono" maxlength="30" required autocomplete="tel"></label>
+<button>Rivedi ordine</button></form>
+<section class="panel" id="riepilogo" hidden><h2>Riepilogo ordine</h2><div id="dati"></div>
+<button id="modifica">Modifica consegna</button> <button id="conferma">Conferma ordine</button></section>
+</main><script type="module" src="checkout.js"></script></html>
