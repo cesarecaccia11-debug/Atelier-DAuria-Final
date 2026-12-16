@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Appuntamenti | Atelier d’Auria</title>
+    <link rel="stylesheet" href="atelier.css">
+    <script src="appuntamenti.js" defer></script>
+</head>
+<body>
+<header class="testata">
+    <span class="marchio">Atelier d’Auria</span>
+    <form method="post" action="logout" id="uscita" hidden>
+        <input id="token-uscita" type="hidden">
+        <button type="submit" class="secondario">Esci</button>
+    </form>
+</header>
+<main class="contenitore">
+    <h1 id="titolo">Appuntamenti</h1>
+    <p id="esito" class="esito" role="status" aria-live="polite"></p>
+    <div id="agenda" class="agenda" hidden>
+        <section id="nuova" class="scheda">
+            <h2>Prenota un appuntamento</h2>
+            <form id="prenotazione">
+                <label>Sede <select name="sede" required disabled>
+                    <option value="">Scegli una sede</option>
+                </select></label>
+                <div class="campi">
+                    <label>Data <input type="date" name="data" required></label>
+                    <label>Fascia oraria <select name="ora" required disabled>
+                        <option value="">Scegli prima sede e data</option>
+                    </select></label>
+                </div>
+                <p class="fasce" role="status"></p>
+                <label>Nota <small>facoltativa</small>
+                    <textarea name="nota" maxlength="300" rows="3"></textarea>
+                </label>
+                <button type="submit" disabled>Conferma prenotazione</button>
+            </form>
+        </section>
+        <section class="scheda">
+            <h2 id="titolo-elenco">Le tue prenotazioni</h2>
+            <p id="esito-elenco" role="status"></p>
+            <ul id="elenco" class="elenco"></ul>
+        </section>
+    </div>
+    <noscript>Attiva JavaScript per usare l’agenda.</noscript>
+</main>
+<dialog id="spostamento" aria-labelledby="titolo-spostamento">
+    <h2 id="titolo-spostamento">Sposta appuntamento</h2>
+    <p id="dettaglio-spostamento"></p>
+    <form id="modifica">
+        <div class="campi">
+            <label>Nuova data <input type="date" name="data" required></label>
+            <label>Nuova fascia <select name="ora" required disabled></select></label>
+        </div>
+        <p class="fasce" role="status"></p>
+        <p id="esito-spostamento" class="esito" role="status"></p>
+        <div class="azioni">
+            <button type="button" class="secondario" id="chiudi-spostamento">Chiudi</button>
+            <button type="submit" disabled>Salva nuova fascia</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

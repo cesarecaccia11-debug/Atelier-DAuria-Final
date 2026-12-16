@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accedi agli appuntamenti | Atelier d’Auria</title>
+    <link rel="stylesheet" href="atelier.css">
+    <script src="login.js" defer></script>
+</head>
+<body>
+<header class="testata"><span class="marchio">Atelier d’Auria</span></header>
+<main class="contenitore contenitore-login">
+    <section class="scheda">
+        <h1>Accedi agli appuntamenti</h1>
+        <p id="avviso-accesso" class="esito" role="status" hidden></p>
+        <form action="login" method="post">
+            <label>Email <input type="email" name="username" autocomplete="username" maxlength="255" required></label>
+            <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+            <input id="token-accesso" type="hidden">
+            <button type="submit" disabled>Accedi</button>
+        </form>
+        <noscript>Attiva JavaScript per accedere all’agenda.</noscript>
+    </section>
+</main>
+</body>
+</html>
