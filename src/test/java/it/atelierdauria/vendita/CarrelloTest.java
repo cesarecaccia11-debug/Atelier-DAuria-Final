@@ -38,6 +38,27 @@ class CarrelloTest {
         assertThrows(ProblemaVendita.class,()->service.imposta(2,1,true));
         verify(dao,never()).modifica(anyLong(),anyLong(),anyInt());
     }
+    @Test void aggiuntaCumulativaPariAllaGiacenza() {
+        when(dao.quantita(7,2)).thenReturn(2);
+        when(dao.disponibilita(2)).thenReturn(3);
+        service.imposta(2,1,true);
+        verify(dao).modifica(7,2,3);
+    }
+    @Test void sostituzioneRigaAssente() {
+        assertEquals(404,assertThrows(ProblemaVendita.class,()->service.imposta(2,1,false)).stato().value());
+        verify(dao,never()).inserisci(anyLong(),anyLong(),anyInt());
+        verify(dao,never()).modifica(anyLong(),anyLong(),anyInt());
+    }
+    @Test void sostituzioneOltreGiacenza() {
+        when(dao.quantita(7,2)).thenReturn(2);
+        when(dao.disponibilita(2)).thenReturn(2);
+        assertEquals(409,assertThrows(ProblemaVendita.class,()->service.imposta(2,3,false)).stato().value());
+        verify(dao,never()).modifica(anyLong(),anyLong(),anyInt());
+    }
+    @Test void aggiuntaDiVarianteNonVendibile() {
+        assertEquals(409,assertThrows(ProblemaVendita.class,()->service.imposta(2,1,true)).stato().value());
+        verify(dao,never()).inserisci(anyLong(),anyLong(),anyInt());
+    }
     @Test void rimuoveSoloDalProprioCarrello() {
         when(dao.rimuovi(7,2)).thenReturn(1);
         service.rimuovi(2);

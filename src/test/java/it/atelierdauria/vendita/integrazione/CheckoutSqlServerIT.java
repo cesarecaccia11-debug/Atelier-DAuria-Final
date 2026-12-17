@@ -83,6 +83,23 @@ class CheckoutSqlServerIT {
         assertTrue(dettaglio.righe().stream().allMatch(r->r.prezzoAcquisto().equals(new BigDecimal("10.1234"))));
         assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM dbo.RigaCarrello WHERE IdCliente=?",Integer.class,cliente));
     }
+    @Test void tc31_4_unaRigaIndisponibileLasciaIntattoIlCarrello() {
+        long cliente = cliente();
+        long disponibile = variante(1);
+        long esaurita = variante(0);
+        aggiungi(cliente, disponibile, 1);
+        aggiungi(cliente, esaurita, 1);
+
+        var esito = checkout.inoltra(cliente, consegna);
+
+        assertNull(esito.ordine());
+        assertEquals(esaurita, esito.variante());
+        assertEquals(0, esito.disponibili());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM dbo.Ordine WHERE IdCliente=?", Integer.class, cliente));
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM dbo.RigaCarrello WHERE IdCliente=?", Integer.class, cliente));
+        assertEquals(1, db.queryForObject("SELECT QuantitaDisponibile FROM dbo.VarianteProdotto WHERE IdVariante=?",
+                Integer.class, disponibile));
+    }
     @Test void tc31_4_5_ultimaUnita() throws Exception {
         long a=cliente(), b=cliente(), variante=variante(1);
         aggiungi(a,variante,1);
