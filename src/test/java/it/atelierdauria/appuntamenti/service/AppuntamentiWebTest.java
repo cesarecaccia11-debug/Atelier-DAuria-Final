@@ -262,24 +262,25 @@ class AppuntamentiWebTest {
             mvc.perform(get(percorso).session(admin.sessione())).andExpect(status().isOk());
         }
         mvc.perform(admin.usa(put(UTENTI + "/me"))).andExpect(status().isForbidden());
-        mvc.perform(cliente.usa(delete("/api/admin/catalogo/1"))).andExpect(status().isForbidden());
-        when(catalogoDao.disattiva(1L)).thenReturn(true);
-        mvc.perform(admin.usa(delete("/api/admin/catalogo/1"))).andExpect(status().isNoContent());
-        verify(catalogoDao).disattiva(1L);
+        mvc.perform(cliente.usa(delete("/api/admin/catalogo/prova-1"))).andExpect(status().isForbidden());
+        when(catalogoDao.disattiva("prova-1")).thenReturn(true);
+        mvc.perform(admin.usa(delete("/api/admin/catalogo/prova-1"))).andExpect(status().isNoContent());
+        verify(catalogoDao).disattiva("prova-1");
         mvc.perform(get(UTENTI + "/me").session(admin.sessione())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.attributes.ruolo").value("AMMINISTRATORE"));
         mvc.perform(get("/index.html")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"link-admin\" href=\"/admin.html\" hidden")))
                 .andExpect(content().string(containsString("href=\"/vendite/ordini.html\"")));
-        var prodotto = new ProdottoCatalogo(1L, TipoProdotto.ACCESSORIO, "Prodotto di prova", null,
-                null, null, null, BigDecimal.TEN, true, null, null, List.of(), 0);
+        var prodotto = new ProdottoCatalogo("prova-1", TipoProdotto.ACCESSORIO, "Prodotto di prova", null,
+                null, null, null, BigDecimal.TEN, true, null, null, "Borsa", List.of(), 0);
         when(catalogoDao.cerca("", false)).thenReturn(List.of(prodotto));
-        when(catalogoDao.dettagli(1L, false)).thenReturn(Optional.of(prodotto));
+        when(catalogoDao.dettagli("prova-1", false)).thenReturn(Optional.of(prodotto));
         mvc.perform(get("/api/catalogo")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].idProdotto").value("1"));
-        mvc.perform(get("/api/catalogo/1")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Prodotto di prova"));
-        mvc.perform(get("/prodotto.html").param("id", "1")).andExpect(status().isOk());
+                .andExpect(jsonPath("$[0].idProdotto").value("prova-1"));
+        mvc.perform(get("/api/catalogo/prova-1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Prodotto di prova"))
+                .andExpect(jsonPath("$.tipoAccessorio").value("Borsa"));
+        mvc.perform(get("/prodotto.html").param("id", "prova-1")).andExpect(status().isOk());
         verify(catalogoDao).cerca("", false);
         verify(catalogoDao).cerca("", true);
         mvc.perform(csrf(new MockHttpSession()).usa(post("/api/vendite/checkout")))

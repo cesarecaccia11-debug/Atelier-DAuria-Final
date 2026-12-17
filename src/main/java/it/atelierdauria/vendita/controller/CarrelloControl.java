@@ -15,13 +15,13 @@ public class CarrelloControl {
     @GetMapping("/varianti")
     public List<Carrello.Variante> varianti() { return service.varianti(); }
     @PostMapping("/carrello/{variante}")
-    public void aggiungi(@PathVariable long variante, @RequestParam int quantita) {
+    public void aggiungi(@PathVariable String variante, @RequestParam int quantita) {
         service.imposta(variante,quantita,true);
     }
     @PutMapping("/carrello/{variante}")
-    public void modifica(@PathVariable long variante, @RequestParam int quantita) {
+    public void modifica(@PathVariable String variante, @RequestParam int quantita) {
         service.imposta(variante,quantita,false);
     }
     @DeleteMapping("/carrello/{variante}")
-    public void rimuovi(@PathVariable long variante) { service.rimuovi(variante); }
+    public void rimuovi(@PathVariable String variante) { service.rimuovi(variante); }
 }

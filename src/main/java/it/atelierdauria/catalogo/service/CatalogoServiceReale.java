@@ -1,6 +1,7 @@
 package it.atelierdauria.catalogo.service;
 
 import it.atelierdauria.catalogo.CatalogoException;
+import it.atelierdauria.catalogo.IdentificativoCatalogo;
 import it.atelierdauria.catalogo.ProdottoCatalogo;
 import it.atelierdauria.catalogo.ProdottoInput;
 import it.atelierdauria.catalogo.Taglia;
@@ -10,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +37,16 @@ public class CatalogoServiceReale implements CatalogoService {
     }
 
     @Override
-    public Optional<ProdottoCatalogo> dettagli(long idProdotto) {
-        if (idProdotto < 1) {
+    public Optional<ProdottoCatalogo> dettagli(String idProdotto) {
+        if (!IdentificativoCatalogo.valido(idProdotto)) {
             throw CatalogoException.richiestaNonValida("Identificativo prodotto non valido.");
         }
         return dao.dettagli(idProdotto, false);
     }
 
     @Override
-    public Optional<ProdottoCatalogo> dettagliPerAmministrazione(long idProdotto) {
-        if (idProdotto < 1) {
+    public Optional<ProdottoCatalogo> dettagliPerAmministrazione(String idProdotto) {
+        if (!IdentificativoCatalogo.valido(idProdotto)) {
             throw CatalogoException.richiestaNonValida("Identificativo prodotto non valido.");
         }
         return dao.dettagli(idProdotto, true);
@@ -59,14 +61,14 @@ public class CatalogoServiceReale implements CatalogoService {
     @Transactional
     public ProdottoCatalogo inserisci(ProdottoInput input) {
         valida(input);
-        long id = dao.inserisci(input);
+        String id = dao.inserisci(input);
         return dao.dettagli(id, true).orElseThrow(() -> new IllegalStateException("Prodotto appena inserito non trovato."));
     }
 
     @Override
     @Transactional
-    public ProdottoCatalogo modifica(long idProdotto, ProdottoInput input) {
-        if (idProdotto < 1) {
+    public ProdottoCatalogo modifica(String idProdotto, ProdottoInput input) {
+        if (!IdentificativoCatalogo.valido(idProdotto)) {
             throw CatalogoException.richiestaNonValida("Identificativo prodotto non valido.");
         }
         valida(input);
@@ -78,8 +80,8 @@ public class CatalogoServiceReale implements CatalogoService {
 
     @Override
     @Transactional
-    public void disattiva(long idProdotto) {
-        if (idProdotto < 1) {
+    public void disattiva(String idProdotto) {
+        if (!IdentificativoCatalogo.valido(idProdotto)) {
             throw CatalogoException.richiestaNonValida("Identificativo prodotto non valido.");
         }
         if (!dao.disattiva(idProdotto)) {
@@ -100,24 +102,26 @@ public class CatalogoServiceReale implements CatalogoService {
             throw CatalogoException.richiestaNonValida("Seleziona il tipo di prodotto.");
         }
         obbligatorio(input.nome(), "Il nome del prodotto è obbligatorio.");
-        if (input.nome().trim().length() > 160) {
-            throw CatalogoException.richiestaNonValida("Il nome può contenere al massimo 160 caratteri.");
-        }
+        lunghezzaUtf8(input.nome().trim(), 16, "Il nome");
         lunghezza(input.descrizione(), 1000, "La descrizione può contenere al massimo 1000 caratteri.");
         lunghezza(input.colore(), 100, "Il colore può contenere al massimo 100 caratteri.");
-        lunghezza(input.materiale(), 200, "Il materiale può contenere al massimo 200 caratteri.");
-        lunghezza(input.immagine(), 2048, "Il riferimento immagine può contenere al massimo 2048 caratteri.");
+        lunghezzaUtf8(input.materiale(), 200, "Il materiale");
+        lunghezzaUtf8(input.immagine(), 100, "Il riferimento immagine");
         if (input.prezzo() == null) {
             throw CatalogoException.richiestaNonValida("Il prezzo è obbligatorio.");
         }
-        if (input.prezzo().signum() < 0 || input.prezzo().precision() > 19 || input.prezzo().scale() > 4) {
+        if (input.prezzo().signum() < 0 || input.prezzo().scale() > 4
+                || input.prezzo().precision() - (long) input.prezzo().scale() > 15) {
             throw CatalogoException.richiestaNonValida("Inserisci un prezzo valido, non negativo e con al massimo 4 decimali.");
         }
         if (input.tipo() == TipoProdotto.ABITO) {
             obbligatorio(input.designer(), "Il designer è obbligatorio per un abito.");
             obbligatorio(input.stile(), "Lo stile è obbligatorio per un abito.");
-            lunghezza(input.designer(), 255, "Il designer può contenere al massimo 255 caratteri.");
-            lunghezza(input.stile(), 100, "Lo stile può contenere al massimo 100 caratteri.");
+            lunghezzaUtf8(input.designer().trim(), 255, "Il designer");
+            lunghezzaUtf8(input.stile().trim(), 100, "Lo stile");
+        } else {
+            obbligatorio(input.tipoAccessorio(), "Il tipo dell’accessorio è obbligatorio.");
+            lunghezzaUtf8(input.tipoAccessorio().trim(), 255, "Il tipo dell’accessorio");
         }
         Map<Taglia, Integer> quantita = new EnumMap<>(Taglia.class);
         if (input.varianti() == null) {
@@ -150,6 +154,12 @@ public class CatalogoServiceReale implements CatalogoService {
     private static void lunghezza(String value, int max, String message) {
         if (value != null && value.length() > max) {
             throw CatalogoException.richiestaNonValida(message);
+        }
+    }
+
+    private static void lunghezzaUtf8(String valore, int massimo, String campo) {
+        if (valore != null && valore.getBytes(StandardCharsets.UTF_8).length > massimo) {
+            throw CatalogoException.richiestaNonValida(campo + " può contenere al massimo " + massimo + " byte UTF-8.");
         }
     }
 }

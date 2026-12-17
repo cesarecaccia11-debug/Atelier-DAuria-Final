@@ -11,17 +11,17 @@ import java.util.Optional;
 public interface CatalogoService {
     List<ProdottoCatalogo> cerca(String testo);
 
-    Optional<ProdottoCatalogo> dettagli(long idProdotto);
+    Optional<ProdottoCatalogo> dettagli(String idProdotto);
 
-    Optional<ProdottoCatalogo> dettagliPerAmministrazione(long idProdotto);
+    Optional<ProdottoCatalogo> dettagliPerAmministrazione(String idProdotto);
 
     List<ProdottoCatalogo> cercaPerAmministrazione(String testo);
 
     ProdottoCatalogo inserisci(ProdottoInput input);
 
-    ProdottoCatalogo modifica(long idProdotto, ProdottoInput input);
+    ProdottoCatalogo modifica(String idProdotto, ProdottoInput input);
 
-    void disattiva(long idProdotto);
+    void disattiva(String idProdotto);
 
     String caricaImmagine(MultipartFile file);
 }

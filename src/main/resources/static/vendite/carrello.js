@@ -14,10 +14,10 @@ async function aggiorna() {
         const rimuovi=elemento('button','Rimuovi');
         salva.onclick=()=>esegui(async()=>{
             if (!quantita.reportValidity()) return;
-            await api('carrello/'+idVariante+'?quantita='+encodeURIComponent(quantita.value),'PUT');
+            await api('carrello/'+encodeURIComponent(idVariante)+'?quantita='+encodeURIComponent(quantita.value),'PUT');
             await aggiorna();
         });
-        rimuovi.onclick=()=>esegui(async()=>{await api('carrello/'+idVariante,'DELETE');await aggiorna();});
+        rimuovi.onclick=()=>esegui(async()=>{await api('carrello/'+encodeURIComponent(idVariante),'DELETE');await aggiorna();});
         articolo.append(elemento('strong',prodotto+' · '+taglia),elemento('span',soldi(prezzo)+' cad.'),quantita,
             elemento('span',soldi(riga.importo)),salva,rimuovi);
         elenco.append(articolo);
@@ -28,7 +28,7 @@ async function aggiorna() {
 document.querySelector('#aggiunta').onsubmit=event=>{
     event.preventDefault();
     esegui(async()=>{
-        await api('carrello/'+varianti.value+'?quantita='+document.querySelector('#quantita').value,'POST');
+        await api('carrello/'+encodeURIComponent(varianti.value)+'?quantita='+document.querySelector('#quantita').value,'POST');
         await aggiorna();
     });
 };

@@ -28,7 +28,7 @@ function renderProduct(product) {
   content.className = 'product-info';
   const type = document.createElement('p');
   type.className = 'eyebrow';
-  type.textContent = product.tipo === 'ABITO' ? (product.designer || 'Abito') : 'Accessorio';
+  type.textContent = product.tipo === 'ABITO' ? (product.designer || 'Abito') : (product.tipoAccessorio || 'Accessorio');
   const name = document.createElement('h3');
   name.textContent = product.nome;
   const details = document.createElement('p');

@@ -21,7 +21,7 @@ function render(product) {
   const info = document.createElement('section');
   info.className = 'detail-info';
   const type = document.createElement('p'); type.className = 'eyebrow';
-  type.textContent = product.tipo === 'ABITO' ? [product.designer, product.stile].filter(Boolean).join(' · ') || 'Abito' : 'Accessorio';
+  type.textContent = product.tipo === 'ABITO' ? [product.designer, product.stile].filter(Boolean).join(' · ') || 'Abito' : product.tipoAccessorio || 'Accessorio';
   const title = document.createElement('h1'); title.textContent = product.nome;
   const price = document.createElement('p'); price.className = 'detail-price';
   price.textContent = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(product.prezzo);
@@ -53,7 +53,7 @@ function render(product) {
 
 async function load() {
   const id = params.get('id');
-  if (!id || !/^\d+$/.test(id)) { statusMessage.textContent = 'Identificativo prodotto non valido.'; return; }
+  if (!id || !/^[A-Za-z0-9][A-Za-z0-9._~-]{0,254}$/.test(id)) { statusMessage.textContent = 'Identificativo prodotto non valido.'; return; }
   try {
     const response = await fetch(`/api/catalogo/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
     if (response.status === 404) throw new Error('Il prodotto non è disponibile nel catalogo.');

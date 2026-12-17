@@ -21,12 +21,13 @@
         <p class="eyebrow">Scheda prodotto</p><h2 id="titolo-form">Inserisci prodotto</h2>
         <form id="prodotto-form">
           <label>Tipo prodotto<select name="tipo" required><option value="ABITO">Abito</option><option value="ACCESSORIO">Accessorio</option></select></label>
-          <label>Nome<input name="nome" maxlength="160" required></label>
+          <label>Nome<input name="nome" maxlength="16" required></label>
           <div class="form-two"><label>Prezzo (€)<input name="prezzo" type="number" min="0" step="0.0001" required></label><label>Colore<input name="colore" maxlength="100"></label></div>
-          <div class="form-two"><label>Materiale<input name="materiale" maxlength="200"></label><label>Riferimento immagine (facoltativo)<input name="immagine" maxlength="2048" placeholder="https://… oppure percorso relativo"></label></div>
+          <div class="form-two"><label>Materiale<input name="materiale" maxlength="200"></label><label>Riferimento immagine (facoltativo)<input name="immagine" maxlength="100" placeholder="https://… oppure percorso relativo"></label></div>
           <label>Carica immagine PNG/JPEG (facoltativa, massimo 5 MB)<input name="immagineFile" type="file" accept="image/png,image/jpeg"></label>
           <label>Descrizione<textarea name="descrizione" maxlength="1000" rows="3"></textarea></label>
           <div id="dati-abito" class="form-two"><label>Designer<input name="designer" maxlength="255"></label><label>Stile<input name="stile" maxlength="100"></label></div>
+          <label id="dati-accessorio" hidden>Tipo di accessorio<input name="tipoAccessorio" maxlength="255" disabled></label>
           <fieldset><legend>Quantità per taglia <span class="muted">(0 è ammesso)</span></legend><div id="quantita-taglie" class="size-fields"></div></fieldset>
           <div class="form-actions"><button class="button-primary" type="submit">Salva prodotto</button><button id="disattiva-prodotto" class="button-danger" type="button" hidden>Disattiva</button></div>
         </form>

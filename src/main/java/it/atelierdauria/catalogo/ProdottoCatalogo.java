@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Rappresentazione del prodotto usata da catalogo pubblico e gestione amministrativa. */
 public record ProdottoCatalogo(
-        long idProdotto,
+        String idProdotto,
         TipoProdotto tipo,
         String nome,
         String descrizione,
@@ -16,6 +16,7 @@ public record ProdottoCatalogo(
         boolean attivo,
         String designer,
         String stile,
+        String tipoAccessorio,
         List<VarianteCatalogo> varianti,
         long quantitaTotale) {
 

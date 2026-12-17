@@ -1,9 +1,15 @@
 package it.atelierdauria.vendita.integrazione;
 
+import it.atelierdauria.catalogo.ProdottoInput;
+import it.atelierdauria.catalogo.Taglia;
+import it.atelierdauria.catalogo.TipoProdotto;
+import it.atelierdauria.catalogo.dao.JdbcCatalogoDao;
 import it.atelierdauria.vendita.Consegna;
 import it.atelierdauria.vendita.dao.CheckoutDao;
 import it.atelierdauria.vendita.dao.OrdiniDao;
 import org.junit.jupiter.api.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import java.math.BigDecimal;
@@ -18,7 +24,7 @@ class CheckoutSqlServerIT {
     private JdbcTemplate db;
     private CheckoutDao checkout;
     private final List<Long> clienti = new ArrayList<>();
-    private final List<Long> prodotti = new ArrayList<>();
+    private final List<String> prodotti = new ArrayList<>();
     private final Consegna consegna = new Consegna("Test","Via Roma","7","84100","Salerno","SA","12345");
 
     @BeforeEach void prepara() {
@@ -42,18 +48,25 @@ class CheckoutSqlServerIT {
         db.update("INSERT INTO dbo.Carrello(IdCliente) VALUES (?)",id);
         return id;
     }
-    long variante(int stock) {
-        long prodotto = db.queryForObject("""
-                INSERT INTO dbo.Prodotto(Tipo,Nome,Prezzo) OUTPUT inserted.IdProdotto VALUES ('ACCESSORIO','Test vendita',10.1234)
-                """,Long.class);
-        prodotti.add(prodotto);
-        db.update("INSERT INTO dbo.Accessorio(IdProdotto) VALUES (?)",prodotto);
-        return db.queryForObject("""
-                INSERT INTO dbo.VarianteProdotto(IdProdotto,Taglia,QuantitaDisponibile)
-                OUTPUT inserted.IdVariante VALUES (?,'UNICA',?)
-                """,Long.class,prodotto,stock);
+    String variante(int stock) {
+        String prodotto = prodotto(TipoProdotto.ACCESSORIO);
+        db.update("INSERT INTO dbo.Accessorio(IdProdotto,Tipo) VALUES (?,?)",prodotto,"Borsa");
+        String variante = UUID.randomUUID().toString();
+        inserisciVariante(variante, prodotto, stock);
+        return variante;
     }
-    void aggiungi(long cliente,long variante,int q) {
+    private String prodotto(TipoProdotto tipo) {
+        String id = UUID.randomUUID().toString();
+        db.update("INSERT INTO dbo.Prodotto(IdProdotto,Tipo,Nome,Prezzo) VALUES (?,?,'Test vendita',10.1234)",
+                id, tipo.name());
+        prodotti.add(id);
+        return id;
+    }
+    private void inserisciVariante(String variante, String prodotto, int stock) {
+        db.update("INSERT INTO dbo.VarianteProdotto(IdVariante,IdProdotto,Taglia,[QuantitàDisp]) VALUES (?,?,'UNICA',?)",
+                variante, prodotto, stock);
+    }
+    void aggiungi(long cliente,String variante,int q) {
         db.update("INSERT INTO dbo.RigaCarrello(IdCliente,IdVariante,Quantita) VALUES (?,?,?)",cliente,variante,q);
     }
     @AfterEach void pulisciFixture() {
@@ -64,14 +77,16 @@ class CheckoutSqlServerIT {
             db.update("DELETE FROM dbo.Carrello WHERE IdCliente=?",id);
             db.update("DELETE FROM dbo.UtenteRegistrato WHERE IdCliente=?",id);
         }
-        for (long id : prodotti) {
+        for (String id : prodotti) {
             db.update("DELETE FROM dbo.VarianteProdotto WHERE IdProdotto=?",id);
             db.update("DELETE FROM dbo.Accessorio WHERE IdProdotto=?",id);
+            db.update("DELETE FROM dbo.Abito WHERE IdProdotto=?",id);
             db.update("DELETE FROM dbo.Prodotto WHERE IdProdotto=?",id);
         }
     }
     @Test void tc31_6_piuRighePrezziStorici() {
-        long cliente=cliente(), prima=variante(3), seconda=variante(1);
+        long cliente=cliente();
+        String prima=variante(3), seconda=variante(1);
         aggiungi(cliente,prima,2);
         aggiungi(cliente,seconda,1);
         var esito=checkout.inoltra(cliente,consegna);
@@ -85,8 +100,8 @@ class CheckoutSqlServerIT {
     }
     @Test void tc31_4_unaRigaIndisponibileLasciaIntattoIlCarrello() {
         long cliente = cliente();
-        long disponibile = variante(1);
-        long esaurita = variante(0);
+        String disponibile = variante(1);
+        String esaurita = variante(0);
         aggiungi(cliente, disponibile, 1);
         aggiungi(cliente, esaurita, 1);
 
@@ -97,11 +112,12 @@ class CheckoutSqlServerIT {
         assertEquals(0, esito.disponibili());
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM dbo.Ordine WHERE IdCliente=?", Integer.class, cliente));
         assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM dbo.RigaCarrello WHERE IdCliente=?", Integer.class, cliente));
-        assertEquals(1, db.queryForObject("SELECT QuantitaDisponibile FROM dbo.VarianteProdotto WHERE IdVariante=?",
+        assertEquals(1, db.queryForObject("SELECT [QuantitàDisp] FROM dbo.VarianteProdotto WHERE IdVariante=?",
                 Integer.class, disponibile));
     }
     @Test void tc31_4_5_ultimaUnita() throws Exception {
-        long a=cliente(), b=cliente(), variante=variante(1);
+        long a=cliente(), b=cliente();
+        String variante=variante(1);
         aggiungi(a,variante,1);
         aggiungi(b,variante,1);
         var via = new CyclicBarrier(2);
@@ -117,8 +133,56 @@ class CheckoutSqlServerIT {
             long perdente=x.ordine()==null ? a : b;
             assertEquals(1,db.queryForObject("SELECT Quantita FROM dbo.RigaCarrello WHERE IdCliente=? AND IdVariante=?",
                     Integer.class,perdente,variante));
-            assertEquals(0,db.queryForObject("SELECT QuantitaDisponibile FROM dbo.VarianteProdotto WHERE IdVariante=?",Integer.class,variante));
+            assertEquals(0,db.queryForObject("SELECT [QuantitàDisp] FROM dbo.VarianteProdotto WHERE IdVariante=?",Integer.class,variante));
             assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM dbo.Ordine WHERE IdCliente IN (?,?)",Integer.class,a,b));
         }
+    }
+
+    @Test void chiaviDeiProdottiESottotipiSonoVincolate() {
+        String abito = prodotto(TipoProdotto.ABITO);
+        String accessorio = prodotto(TipoProdotto.ACCESSORIO);
+        String inesistente = UUID.randomUUID().toString();
+        String salvaAbito = "INSERT INTO dbo.Abito(IdProdotto,Designer,Stile) VALUES (?,'Designer','Sera')";
+        String salvaAccessorio = "INSERT INTO dbo.Accessorio(IdProdotto,Tipo) VALUES (?,?)";
+
+        assertThrows(DuplicateKeyException.class, () -> db.update("""
+                INSERT INTO dbo.Prodotto(IdProdotto,Tipo,Nome,Prezzo) VALUES (?,'ABITO','Duplicato',1)
+                """, abito));
+        assertThrows(DataIntegrityViolationException.class, () -> db.update(salvaAbito, inesistente));
+        assertThrows(DataIntegrityViolationException.class, () -> db.update(salvaAccessorio, inesistente, "Borsa"));
+        assertThrows(DataIntegrityViolationException.class, () -> db.update(salvaAccessorio, abito, "Borsa"));
+        assertThrows(DataIntegrityViolationException.class, () -> db.update(salvaAccessorio, accessorio, null));
+        db.update(salvaAbito, abito);
+        db.update(salvaAccessorio, accessorio, "Borsa");
+        assertThrows(DuplicateKeyException.class, () -> db.update(salvaAbito, abito));
+        assertThrows(DuplicateKeyException.class, () -> db.update(salvaAccessorio, accessorio, "Cintura"));
+    }
+
+    @Test void catalogoECarrelloCondividonoLaVarianteTestuale() {
+        var catalogo = new JdbcCatalogoDao(db);
+        String nome = UUID.randomUUID().toString().substring(0, 12);
+        var input = new ProdottoInput(TipoProdotto.ACCESSORIO, nome, null, null, null, null,
+                BigDecimal.TEN, null, null, "Borsa", List.of(new ProdottoInput.VarianteInput(Taglia.UNICA, 5)));
+        String id = catalogo.inserisci(input);
+        prodotti.add(id);
+        String variante = catalogo.dettagli(id, false).orElseThrow().varianti().getFirst().idVariante();
+        assertThrows(DataIntegrityViolationException.class,
+                () -> inserisciVariante(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1));
+        assertThrows(DuplicateKeyException.class, () -> inserisciVariante(variante, prodotto(TipoProdotto.ACCESSORIO), 1));
+        long cliente = cliente();
+        aggiungi(cliente, variante, 2);
+        assertThrows(DataIntegrityViolationException.class, () -> aggiungi(cliente, UUID.randomUUID().toString(), 1));
+        var aggiornato = new ProdottoInput(TipoProdotto.ACCESSORIO, nome, null, null, null, null,
+                BigDecimal.TEN, null, null, "Cintura", List.of(new ProdottoInput.VarianteInput(Taglia.UNICA, 3)));
+        assertTrue(catalogo.modifica(id, aggiornato));
+        assertEquals("Cintura", catalogo.cerca(nome, false).getFirst().tipoAccessorio());
+        var scheda = catalogo.dettagli(id, false).orElseThrow();
+        assertEquals(variante, scheda.varianti().getFirst().idVariante());
+        assertEquals(3L, scheda.quantitaTotale());
+        var esito = checkout.inoltra(cliente, consegna);
+        assertNotNull(esito.ordine());
+        assertEquals(1L, catalogo.dettagli(id, false).orElseThrow().quantitaTotale());
+        assertEquals(BigDecimal.valueOf(20).setScale(4),
+                new OrdiniDao(db).dettaglio(esito.ordine(), cliente).orElseThrow().ordine().importo());
     }
 }

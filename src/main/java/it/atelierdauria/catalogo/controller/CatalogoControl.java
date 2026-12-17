@@ -36,7 +36,7 @@ public class CatalogoControl {
     }
 
     @GetMapping("/catalogo/{idProdotto}")
-    public ProdottoCatalogo dettagli(@PathVariable long idProdotto) {
+    public ProdottoCatalogo dettagli(@PathVariable String idProdotto) {
         return catalogo.dettagli(idProdotto).orElseThrow(it.atelierdauria.catalogo.CatalogoException::nonTrovato);
     }
 
@@ -46,7 +46,7 @@ public class CatalogoControl {
     }
 
     @GetMapping("/admin/catalogo/{idProdotto}")
-    public ProdottoCatalogo dettagliAmministrazione(@PathVariable long idProdotto) {
+    public ProdottoCatalogo dettagliAmministrazione(@PathVariable String idProdotto) {
         return catalogo.dettagliPerAmministrazione(idProdotto)
                 .orElseThrow(it.atelierdauria.catalogo.CatalogoException::nonTrovato);
     }
@@ -62,12 +62,12 @@ public class CatalogoControl {
     }
 
     @PutMapping("/admin/catalogo/{idProdotto}")
-    public ProdottoCatalogo modifica(@PathVariable long idProdotto, @RequestBody ProdottoInput input) {
+    public ProdottoCatalogo modifica(@PathVariable String idProdotto, @RequestBody ProdottoInput input) {
         return catalogo.modifica(idProdotto, input);
     }
 
     @DeleteMapping("/admin/catalogo/{idProdotto}")
-    public ResponseEntity<Void> disattiva(@PathVariable long idProdotto) {
+    public ResponseEntity<Void> disattiva(@PathVariable String idProdotto) {
         catalogo.disattiva(idProdotto);
         return ResponseEntity.noContent().build();
     }
