@@ -9,9 +9,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @SpringBootTest(properties = {
     "AZURE_SQL_HOST=test.invalid",
@@ -38,8 +40,8 @@ class AtelierDAuriaApplicationTests {
     }
 
     @Test
-    void negaIlProfiloClienteAgliAmministratori() throws Exception {
-        mockMvc.perform(get("/api/utenti/me").with(user("amministratore").roles("AMMINISTRATORE")))
+    void negaLaDisattivazioneDelProfiloClienteAgliAmministratori() throws Exception {
+        mockMvc.perform(delete("/api/utenti/me").with(user("amministratore").roles("AMMINISTRATORE")).with(csrf()))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith("application/vnd.api+json"));
     }

@@ -1,4 +1,4 @@
-"use strict";
+import { leggiCsrf, terminaSessione } from "/js/sessione.js";
 
 const tipoJson = "application/vnd.api+json";
 const elemento = selettore => document.querySelector(selettore);
@@ -28,12 +28,12 @@ async function api(percorso, metodo = "GET", data, signal) {
     const opzioni = {method: metodo, headers, signal};
     if (data) {
         headers["Content-Type"] = tipoJson;
-        headers[csrf.headerName] = csrf.token;
+        headers["X-XSRF-TOKEN"] = csrf;
         opzioni.body = JSON.stringify({data});
     }
     const risposta = await fetch(`api/${percorso}`, opzioni);
     if (risposta.status === 401) {
-        location.assign("login.html");
+        location.assign("/account.html");
         throw new Error("Accedi di nuovo per continuare.");
     }
     const documento = await risposta.json().catch(() => null);
@@ -47,7 +47,7 @@ async function api(percorso, metodo = "GET", data, signal) {
     return documento;
 }
 
-function aggiornaFasce(form, leggiSede) {
+function aggiornaFasce(form, leggiSede = () => null) {
     const data = form.elements.data;
     const ora = form.elements.ora;
     const invia = form.querySelector("button[type=submit]");
@@ -69,22 +69,23 @@ function aggiornaFasce(form, leggiSede) {
     async function carica() {
         ricerca?.abort();
         const sede = leggiSede();
-        if (!sede || !data.value) {
-            resetFasce("Scegli sede e data");
+        if (!data.value) {
+            resetFasce("Seleziona prima una data");
             return;
         }
 
         const questaRicerca = new AbortController();
         ricerca = questaRicerca;
         resetFasce("Caricamento…");
-        const parametri = new URLSearchParams({sede, data: data.value});
+        const parametri = new URLSearchParams({data: data.value});
+        if (sede) parametri.set("sede", sede);
         try {
             const documento = await api(`disponibilita?${parametri}`, "GET", undefined, questaRicerca.signal);
             if (questaRicerca.signal.aborted) {
                 return;
             }
             const orari = documento.data.attributes.orari;
-            resetFasce(orari.length ? "Scegli un orario" : "Nessuna fascia libera");
+            resetFasce(orari.length ? "Scegli una fascia oraria" : "Nessuna fascia oraria disponibile");
             for (const valore of orari) {
                 ora.add(new Option(valore.slice(0, 5), valore));
             }
@@ -101,7 +102,6 @@ function aggiornaFasce(form, leggiSede) {
     }
 
     data.addEventListener("change", carica);
-    form.elements.sede?.addEventListener("change", carica);
     ora.addEventListener("change", aggiornaPulsante);
 
     return {
@@ -109,15 +109,12 @@ function aggiornaFasce(form, leggiSede) {
         salva(inCorso) {
             salvataggio = inCorso;
             data.disabled = inCorso;
-            if (form.elements.sede) {
-                form.elements.sede.disabled = inCorso;
-            }
             aggiornaPulsante();
         }
     };
 }
 
-const fasceCliente = aggiornaFasce(prenotazione, () => prenotazione.elements.sede.value);
+const fasceCliente = aggiornaFasce(prenotazione);
 const fasceAdmin = aggiornaFasce(modifica, () => daSpostare?.attributes.sede);
 
 function testo(tag, contenuto, classe) {
@@ -178,14 +175,14 @@ function risorsa(attributes, id) {
 
 prenotazione.addEventListener("submit", async evento => {
     evento.preventDefault();
-    const {sede, data, ora, nota} = Object.fromEntries(new FormData(prenotazione));
-    if (!sede || !data || !ora) {
+    const {data, ora, nota} = Object.fromEntries(new FormData(prenotazione));
+    if (!data || !ora) {
         return;
     }
     fasceCliente.salva(true);
     mostra("");
     try {
-        const {data: conferma} = await api("prenotazioni", "POST", risorsa({sede, data, ora, nota}));
+        const {data: conferma} = await api("prenotazioni", "POST", risorsa({data, ora, nota}));
         mostra(`Prenotazione #${conferma.id} confermata · ${conferma.attributes.sede}, ${dataOraLocale(conferma.attributes.dataOra)}.`);
         prenotazione.elements.nota.value = "";
         await Promise.all([caricaElenco(), fasceCliente.carica()]);
@@ -258,14 +255,23 @@ modifica.addEventListener("submit", async evento => {
     }
 });
 
+const uscita = elemento("#uscita");
+uscita.addEventListener("click", async () => {
+    uscita.disabled = true;
+    try {
+        await terminaSessione();
+        location.assign("/");
+    } catch (errore) {
+        mostra(errore.message, esito, true);
+        uscita.disabled = false;
+    }
+});
+
 async function avvia() {
     try {
-        const [sessione, token] = await Promise.all([api("sessione"), api("csrf")]);
-        csrf = token.meta;
-        const uscita = elemento("#token-uscita");
-        uscita.name = csrf.parameterName;
-        uscita.value = csrf.token;
-        elemento("#uscita").hidden = false;
+        const sessione = await api("sessione");
+        csrf = await leggiCsrf();
+        uscita.hidden = false;
 
         amministratore = sessione.meta.ruolo === "AMMINISTRATORE";
         if (amministratore) {
@@ -275,18 +281,7 @@ async function avvia() {
             elemento("#agenda").classList.add("solo-elenco");
         }
         elemento("#agenda").hidden = false;
-        const caricamentoElenco = caricaElenco();
-        if (!amministratore) {
-            const sedi = await api("sedi");
-            for (const sede of sedi.data) {
-                prenotazione.elements.sede.add(new Option(sede.attributes.nome, sede.id));
-            }
-            prenotazione.elements.sede.disabled = !sedi.data.length;
-            if (!sedi.data.length) {
-                mostra("Le sedi non sono ancora configurate.");
-            }
-        }
-        await caricamentoElenco;
+        await Promise.all([caricaElenco(), amministratore ? undefined : fasceCliente.carica()]);
     } catch (errore) {
         mostra(errore.message, esito, true);
     }

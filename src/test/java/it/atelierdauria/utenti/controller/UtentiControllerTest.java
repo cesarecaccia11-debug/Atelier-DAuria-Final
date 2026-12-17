@@ -74,7 +74,7 @@ class UtentiControllerTest {
     }
 
     @Test
-    void profiloRifiutaRichiesteSenzaIdentitaCliente() {
+    void profiloDistingueLaSessioneAdminDalleRichiesteAnonime() {
         UtentiService utentiService = mock(UtentiService.class);
         UtentiController controller = new UtentiController(utentiService, mock(AuthenticationManager.class),
                 mock(SecurityContextRepository.class), mock(SessionAuthenticationStrategy.class));
@@ -83,7 +83,9 @@ class UtentiControllerTest {
         var admin = UsernamePasswordAuthenticationToken.authenticated(
                 new Autenticazione.Identita("RSSMRA80A01F839X", Autenticazione.Ruolo.AMMINISTRATORE), null,
                 List.of(new SimpleGrantedAuthority("ROLE_AMMINISTRATORE")));
-        assertThatThrownBy(() -> controller.profilo(admin)).isInstanceOf(BadCredentialsException.class);
+        assertThat(controller.profilo(admin).getBody().data().attributes())
+                .containsOnlyKeys("autenticato", "ruolo")
+                .containsEntry("ruolo", "AMMINISTRATORE");
         verify(utentiService, never()).profilo(any());
     }
 }

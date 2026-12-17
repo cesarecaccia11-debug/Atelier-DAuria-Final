@@ -36,16 +36,19 @@ public class GestioneAppuntamentiService {
         return agenda.sedi();
     }
 
-    public List<LocalTime> disponibilita(Identita identita, String nomeSede, LocalDate data) {
+    public Disponibilita disponibilita(Identita identita, String nomeSede, LocalDate data) {
         richiediIdentita(identita);
         RegoleAgenda.Sede sede = agenda.sede(nomeSede);
         List<LocalTime> pianificati = agenda.fasce(sede, data);
         if (pianificati.isEmpty()) {
-            return List.of();
+            return new Disponibilita(sede.nome(), data, List.of());
         }
         Set<LocalTime> occupati = dao.orariOccupati(sede.nome(), data);
-        return pianificati.stream().filter(ora -> !occupati.contains(ora)).toList();
+        return new Disponibilita(sede.nome(), data,
+                pianificati.stream().filter(ora -> !occupati.contains(ora)).toList());
     }
+
+    public record Disponibilita(String sede, LocalDate data, List<LocalTime> orari) {}
 
     @Transactional
     public Appuntamento prenota(Identita identita, String nomeSede, LocalDate data, LocalTime ora, String nota) {

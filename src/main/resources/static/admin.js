@@ -1,3 +1,5 @@
+import { leggiCsrf } from "/js/sessione.js";
+
 const statusMessage = document.querySelector('#stato-admin');
 const productList = document.querySelector('#lista-admin');
 const form = document.querySelector('#prodotto-form');
@@ -35,9 +37,16 @@ function resetForm() {
 }
 
 async function request(url, options = {}) {
+  const headers = { Accept: 'application/json', ...options.headers };
+  if (options.method && options.method !== 'GET') {
+    headers['X-XSRF-TOKEN'] = await leggiCsrf();
+  }
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
   const response = await fetch(url, {
     ...options,
-    headers: { Accept: 'application/json', ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
+    headers
   });
   if (!response.ok) {
     let message = response.status === 401 ? 'Accedi come amministratore per gestire il catalogo.'

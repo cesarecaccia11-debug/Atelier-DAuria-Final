@@ -5,15 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Appuntamenti | Atelier d’Auria</title>
     <link rel="stylesheet" href="atelier.css">
-    <script src="appuntamenti.js" defer></script>
+    <script src="appuntamenti.js" type="module"></script>
 </head>
 <body>
 <header class="testata">
-    <span class="marchio">Atelier d’Auria</span>
-    <form method="post" action="logout" id="uscita" hidden>
-        <input id="token-uscita" type="hidden">
-        <button type="submit" class="secondario">Esci</button>
-    </form>
+    <a class="marchio" href="/">Atelier d’Auria</a>
+    <button id="uscita" type="button" class="secondario" hidden>Esci</button>
 </header>
 <main class="contenitore">
     <h1 id="titolo">Appuntamenti</h1>
@@ -22,13 +19,10 @@
         <section id="nuova" class="scheda">
             <h2>Prenota un appuntamento</h2>
             <form id="prenotazione">
-                <label>Sede <select name="sede" required disabled>
-                    <option value="">Scegli una sede</option>
-                </select></label>
                 <div class="campi">
                     <label>Data <input type="date" name="data" required></label>
                     <label>Fascia oraria <select name="ora" required disabled>
-                        <option value="">Scegli prima sede e data</option>
+                        <option value="">Seleziona prima una data</option>
                     </select></label>
                 </div>
                 <p class="fasce" role="status"></p>

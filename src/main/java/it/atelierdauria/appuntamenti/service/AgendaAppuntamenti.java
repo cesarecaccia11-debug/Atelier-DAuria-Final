@@ -35,6 +35,12 @@ public class AgendaAppuntamenti {
     }
 
     RegoleAgenda.Sede sede(String nome) {
+        if (nome == null) {
+            if (regole.sedi().size() == 1) {
+                return regole.sedi().getFirst();
+            }
+            throw new ErroreAppuntamento(SEDE_NON_VALIDA, "Configura un’unica sede per le prenotazioni.");
+        }
         return regole.sedi().stream().filter(sede -> sede.nome().equalsIgnoreCase(nome)).findFirst()
                 .orElseThrow(() -> new ErroreAppuntamento(SEDE_NON_VALIDA, "Seleziona una sede dell’agenda."));
     }

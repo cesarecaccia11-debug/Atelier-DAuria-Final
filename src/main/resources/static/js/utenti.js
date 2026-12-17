@@ -1,10 +1,10 @@
+import { leggiCsrf, leggiSessione, terminaSessione } from "./sessione.js";
+
 const API = "/api/utenti";
 const JSON_API = "application/vnd.api+json";
 const message = document.querySelector("#message");
 const guestView = document.querySelector("#guest-view");
 const accountView = document.querySelector("#account-view");
-let csrfToken = "";
-let ruoloCorrente = "";
 
 function mostraMessaggio(testo, tipo = "") {
     message.textContent = testo;
@@ -16,13 +16,10 @@ function attributi(form) {
     return Object.fromEntries(new FormData(form).entries());
 }
 
-async function richiesta(percorso, metodo = "GET", dati = undefined) {
-    const headers = { Accept: JSON_API };
+async function richiesta(percorso, metodo, dati) {
+    const headers = { Accept: JSON_API, "X-XSRF-TOKEN": await leggiCsrf() };
     if (dati !== undefined) {
         headers["Content-Type"] = JSON_API;
-        headers["X-XSRF-TOKEN"] = csrfToken;
-    } else if (!["GET", "HEAD", "OPTIONS"].includes(metodo)) {
-        headers["X-XSRF-TOKEN"] = csrfToken;
     }
     const response = await fetch(`${API}${percorso}`, {
         method: metodo,
@@ -39,15 +36,9 @@ async function richiesta(percorso, metodo = "GET", dati = undefined) {
     return body;
 }
 
-async function aggiornaCsrf() {
-    const body = await richiesta("/csrf");
-    csrfToken = body.data.attributes.token;
-}
-
 function mostraOspite() {
     guestView.hidden = false;
     accountView.hidden = true;
-    ruoloCorrente = "";
 }
 
 function mostraAmministratore() {
@@ -78,35 +69,32 @@ function mostraCliente(profilo) {
 }
 
 async function caricaAccount() {
-    try {
-        const body = await richiesta("/me");
-        mostraCliente(body.data.attributes);
-    } catch (errore) {
-        if (/401|autenticazione/i.test(errore.message)) {
-            mostraOspite();
-            return;
-        }
-        // Il profilo cliente restituisce 403 a un amministratore autenticato.
-        if (errore.message.toLowerCase().includes("autorizzata")) {
-            mostraAmministratore();
-            return;
-        }
+    const sessione = await leggiSessione();
+    if (sessione?.ruolo === "CLIENTE") {
+        mostraCliente(sessione);
+    } else if (sessione?.ruolo === "AMMINISTRATORE") {
+        mostraAmministratore();
+    } else {
         mostraOspite();
-        mostraMessaggio(errore.message, "error");
     }
+}
+
+function tornaAllaHome(form) {
+    form.reset();
+    guestView.hidden = true;
+    window.location.assign("/");
 }
 
 document.querySelector("#registration-form").addEventListener("submit", async event => {
     event.preventDefault();
-    const dati = attributi(event.currentTarget);
+    const form = event.currentTarget;
+    const dati = attributi(form);
     dati.dataDiNascita = dati.dataDiNascita || null;
     try {
-        const body = await richiesta("/registrazione", "POST", {
+        await richiesta("/registrazione", "POST", {
             data: { type: "registrazioni", attributes: dati }
         });
-        mostraMessaggio("Account creato. Hai effettuato l'accesso.", "success");
-        mostraCliente(body.data.attributes);
-        event.target.reset();
+        tornaAllaHome(form);
     } catch (errore) {
         mostraMessaggio(errore.message, "error");
     }
@@ -114,16 +102,13 @@ document.querySelector("#registration-form").addEventListener("submit", async ev
 
 document.querySelector("#login-form").addEventListener("submit", async event => {
     event.preventDefault();
-    const dati = attributi(event.currentTarget);
+    const form = event.currentTarget;
+    const dati = attributi(form);
     try {
-        const body = await richiesta("/login", "POST", {
+        await richiesta("/login", "POST", {
             data: { type: "credenziali", attributes: dati }
         });
-        ruoloCorrente = body.data.attributes.ruolo;
-        event.target.reset();
-        mostraMessaggio("Accesso riuscito.", "success");
-        if (ruoloCorrente === "CLIENTE") await caricaAccount();
-        else mostraAmministratore();
+        tornaAllaHome(form);
     } catch (errore) {
         mostraMessaggio(errore.message, "error");
     }
@@ -149,8 +134,7 @@ document.querySelector("#profile-form").addEventListener("submit", async event =
 
 document.querySelector("#logout-button").addEventListener("click", async () => {
     try {
-        await richiesta("/logout", "POST");
-        await aggiornaCsrf();
+        await terminaSessione();
         mostraOspite();
         mostraMessaggio("Hai effettuato la disconnessione.", "success");
     } catch (errore) {
@@ -162,7 +146,6 @@ document.querySelector("#deactivate-button").addEventListener("click", async () 
     if (!window.confirm("Vuoi disattivare il tuo account? Non potrai più accedere.")) return;
     try {
         await richiesta("/me", "DELETE");
-        await aggiornaCsrf();
         mostraOspite();
         mostraMessaggio("Account disattivato.", "success");
     } catch (errore) {
@@ -170,12 +153,12 @@ document.querySelector("#deactivate-button").addEventListener("click", async () 
     }
 });
 
-(async () => {
+window.addEventListener("pageshow", async () => {
+    guestView.hidden = accountView.hidden = true;
     try {
-        await aggiornaCsrf();
         await caricaAccount();
     } catch (errore) {
         mostraOspite();
         mostraMessaggio("Servizio momentaneamente non disponibile. Riprova più tardi.", "error");
     }
-})();
+});

@@ -20,11 +20,11 @@ Il `dao` gestisce l'accesso ad Azure SQL con Spring JDBC.
 
 La pagina `/appuntamenti/` apre il modulo. Il cliente consulta le fasce libere, prenota, vede la conferma e può annullare una propria prenotazione. L’amministratore vede tutte le prenotazioni e può modificare data e orario di una prenotazione confermata nella stessa sede. La UI usa HTML5, CSS e JavaScript serviti da Spring MVC. Il packaging JAR esistente supporta questi asset statici, mentre l’uso di JSP previsto nell’SDD richiederebbe un packaging WAR. [Risorse statiche e supporto JSP in Spring Boot](https://docs.spring.io/spring-boot/4.0/reference/web/servlet.html)
 
-Il login usa il contratto condiviso `Autenticazione` e una sessione Spring Security con protezione CSRF. Il modulo Utenti deve fornire un unico bean che implementi il contratto e verifichi le credenziali reali. Il login resta indisponibile finché manca quel bean. L’identità restituisce `IdCliente` per il cliente e `CF` per l’amministratore. L’identità del cliente proviene dalla sessione e le query di lettura e annullamento limitano l’accesso agli appuntamenti di quel cliente. Per l’esercizio usare HTTPS e coordinare la revoca delle sessioni con il ciclo di vita degli account. [Configurazione Spring Security](https://docs.spring.io/spring-security/reference/7.0/servlet/configuration/java.html)
+Appuntamenti usa la sessione Spring Security del modulo Utenti e indirizza i visitatori a `/account.html`. L’identità restituisce `IdCliente` per il cliente e `CF` per l’amministratore. L’identità del cliente proviene dalla sessione e le query di lettura e annullamento limitano l’accesso agli appuntamenti di quel cliente. Per l’esercizio usare HTTPS e coordinare la revoca delle sessioni con il ciclo di vita degli account. [Configurazione Spring Security](https://docs.spring.io/spring-security/reference/7.0/servlet/configuration/java.html)
 
 ### Regole dell’agenda
 
-Configurare l’agenda in un file YAML esterno, per esempio tramite `SPRING_CONFIG_ADDITIONAL_LOCATION`. Il blocco seguente usa una sede e orari di esempio. Sedi, fusi, giorni, intervalli, durata ed eccezioni vanno confermati dall’atelier. L’applicazione parte con agenda vuota se il blocco manca.
+Configurare l’agenda in un file YAML esterno, per esempio tramite `SPRING_CONFIG_ADDITIONAL_LOCATION`. Indicare una sola sede per la prenotazione cliente, con nome, fuso, giorni, intervalli, durata ed eccezioni confermati dall’atelier. Il blocco seguente è un esempio. L’applicazione parte con agenda vuota se il blocco manca.
 
 ```yaml
 atelier:
@@ -54,8 +54,8 @@ Le API sotto `/appuntamenti/api` usano `application/vnd.api+json`. Le scritture 
 
 | Requisito | Endpoint |
 |---|---|
-| RF_GA_1 | `GET /sedi` e `GET /disponibilita?sede=…&data=AAAA-MM-GG` |
-| RF_GA_2, RF_GA_7 | `POST /prenotazioni` con sede, data, ora e nota facoltativa. Restituisce la prenotazione confermata o il motivo del rifiuto. |
+| RF_GA_1 | `GET /disponibilita?data=AAAA-MM-GG` usa l’unica sede configurata. Per lo spostamento amministrativo si può indicare la sede della prenotazione. |
+| RF_GA_2, RF_GA_7 | `POST /prenotazioni` con data, ora e nota facoltativa. Restituisce la prenotazione confermata o il motivo del rifiuto. |
 | RF_GA_3 | `GET /prenotazioni` e `GET /prenotazioni/{id}` |
 | RF_GA_4 | `PATCH /prenotazioni/{id}` con stato `ANNULLATO` |
 | RF_GA_5 | `GET /agenda` e `GET /agenda/{id}` |
@@ -69,7 +69,8 @@ Imposta `JAVA_HOME` sulla directory del JDK 25. Il Maven Wrapper scarica Maven e
 
 | Operazione | Windows PowerShell | Linux e macOS |
 | --- | --- | --- |
-| Test | `.\mvnw.cmd test` | `./mvnw test` |
+| Test Maven | `.\mvnw.cmd clean test` | `./mvnw clean test` |
+| Test JavaScript (Node 24) | `node --experimental-vm-modules --test src/test/js/integrazione-ui.test.mjs` | stesso comando |
 | Avvio | `.\mvnw.cmd spring-boot:run` | `./mvnw spring-boot:run` |
 
 Il test carica il contesto Spring e verifica la configurazione di `JdbcTemplate` senza richiedere un account Azure.
@@ -88,7 +89,7 @@ Non salvare credenziali nel repository.
 
 ## Gestione Utenti
 
-La pagina iniziale `/` consente la registrazione e l'accesso; dopo il login i clienti possono visualizzare e aggiornare il profilo o disattivare l'account. Le API usano JSON:API 1.1 e sessioni HTTP protette da CSRF. Le password vengono salvate con Argon2id e le utenze amministrative devono essere già presenti nella tabella `Amministratore`.
+La homepage `/` mostra il Catalogo e collega `/account.html`, dove si accede o ci si registra. Dopo l'accesso si torna alla homepage. Da «Il tuo account» i clienti possono aprire il profilo, aggiornarlo o disattivare l'account. Le API Utenti usano JSON:API 1.1 e sessioni HTTP protette da CSRF. Le password sono salvate come hash Argon2id. Per creare un'utenza amministrativa, seguire la [procedura di provisioning](docs/provisioning-amministratore.md).
 
 Il cookie di sessione è `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita. Per lo sviluppo locale su HTTP, impostare `SESSION_COOKIE_SECURE=false` nella shell; in ambienti HTTPS mantenere il valore predefinito.
 
