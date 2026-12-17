@@ -106,7 +106,7 @@ document.querySelector("#registration-form").addEventListener("submit", async ev
         });
         mostraMessaggio("Account creato. Hai effettuato l'accesso.", "success");
         mostraCliente(body.data.attributes);
-        event.currentTarget.reset();
+        event.target.reset();
     } catch (errore) {
         mostraMessaggio(errore.message, "error");
     }
@@ -120,7 +120,7 @@ document.querySelector("#login-form").addEventListener("submit", async event => 
             data: { type: "credenziali", attributes: dati }
         });
         ruoloCorrente = body.data.attributes.ruolo;
-        event.currentTarget.reset();
+        event.target.reset();
         mostraMessaggio("Accesso riuscito.", "success");
         if (ruoloCorrente === "CLIENTE") await caricaAccount();
         else mostraAmministratore();
