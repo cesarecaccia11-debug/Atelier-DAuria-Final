@@ -1,7 +1,7 @@
 # Atelier d'Auria
 
 Progetto universitario Java 25 con Spring Boot, Spring JDBC e Azure SQL Database.
-La struttura iniziale definisce i package e la configurazione. Endpoint, logica di business e schema del database restano da definire.
+Lo [schema Azure SQL](database/README.md) include la base dati per i quattro sottosistemi.
 
 ## Architettura Three-Tier
 
@@ -15,6 +15,53 @@ Il `dao` gestisce l'accesso ad Azure SQL con Spring JDBC.
 | Catalogo Prodotti | `catalogo` |
 | Vendita Online | `vendita` |
 | Appuntamenti | `appuntamenti` |
+
+## Gestione Appuntamenti
+
+La pagina `/appuntamenti/` apre il modulo. Il cliente consulta le fasce libere, prenota, vede la conferma e può annullare una propria prenotazione. L’amministratore vede tutte le prenotazioni e può modificare data e orario di una prenotazione confermata nella stessa sede. La UI usa HTML5, CSS e JavaScript serviti da Spring MVC. Il packaging JAR esistente supporta questi asset statici, mentre l’uso di JSP previsto nell’SDD richiederebbe un packaging WAR. [Risorse statiche e supporto JSP in Spring Boot](https://docs.spring.io/spring-boot/4.0/reference/web/servlet.html)
+
+Il login usa il contratto condiviso `Autenticazione` e una sessione Spring Security con protezione CSRF. Il modulo Utenti deve fornire un unico bean che implementi il contratto e verifichi le credenziali reali. Il login resta indisponibile finché manca quel bean. L’identità restituisce `IdCliente` per il cliente e `CF` per l’amministratore. L’identità del cliente proviene dalla sessione e le query di lettura e annullamento limitano l’accesso agli appuntamenti di quel cliente. Per l’esercizio usare HTTPS e coordinare la revoca delle sessioni con il ciclo di vita degli account. [Configurazione Spring Security](https://docs.spring.io/spring-security/reference/7.0/servlet/configuration/java.html)
+
+### Regole dell’agenda
+
+Configurare l’agenda in un file YAML esterno, per esempio tramite `SPRING_CONFIG_ADDITIONAL_LOCATION`. Il blocco seguente usa una sede e orari di esempio. Sedi, fusi, giorni, intervalli, durata ed eccezioni vanno confermati dall’atelier. L’applicazione parte con agenda vuota se il blocco manca.
+
+```yaml
+atelier:
+  appuntamenti:
+    sedi:
+      - nome: Sede di esempio
+        fuso-orario: Europe/Rome
+        durata-minuti: 30
+        intervalli:
+          - giorno: MONDAY
+            inizio: "09:00"
+            fine: "12:00"
+          - giorno: MONDAY
+            inizio: "14:00"
+            fine: "17:00"
+        chiusure:
+          - "2099-01-05"
+```
+
+Il nome di sede è quello salvato in `dbo.Appuntamento.Sede`. Conservare i nomi già usati nelle prenotazioni. Gli intervalli si svolgono nello stesso giorno e generano fasce complete nel fuso della sede. Il Service esclude le fasce già iniziate e quelle ambigue nel cambio dell’ora. Consultazione, prenotazione e spostamento usano le stesse regole. Lo scenario RAD di modifica delle disponibilità si traduce in configurazione dell’agenda. La funzione amministrativa RF_GA_6 riguarda la data e l’ora di una prenotazione.
+
+Il modulo usa la tabella e l’indice filtrato esistenti. La conferma è immediata al commit, secondo il flusso principale del RAD e il caso `TC_4.1_7`. Lo statechart RAD raffigura un’approvazione amministrativa successiva. Lo schema approvato applica invece gli stati `CONFERMATO` e `ANNULLATO`. Il registro Observer riceve gli eventi di nuova prenotazione e spostamento solo dopo commit. La conferma al cliente è mostrata dalla pagina. [Opzioni di sessione per gli indici filtrati](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql?view=azuresqldb-current)
+
+### Endpoint e verifiche
+
+Le API sotto `/appuntamenti/api` usano `application/vnd.api+json`. Le scritture richiedono il token restituito da `GET /csrf`. [Specifiche JSON:API 1.1](https://jsonapi.org/format/1.1/)
+
+| Requisito | Endpoint |
+|---|---|
+| RF_GA_1 | `GET /sedi` e `GET /disponibilita?sede=…&data=AAAA-MM-GG` |
+| RF_GA_2, RF_GA_7 | `POST /prenotazioni` con sede, data, ora e nota facoltativa. Restituisce la prenotazione confermata o il motivo del rifiuto. |
+| RF_GA_3 | `GET /prenotazioni` e `GET /prenotazioni/{id}` |
+| RF_GA_4 | `PATCH /prenotazioni/{id}` con stato `ANNULLATO` |
+| RF_GA_5 | `GET /agenda` e `GET /agenda/{id}` |
+| RF_GA_6 | `PATCH /agenda/{id}` con data e orario modificati |
+
+I test JUnit/Mockito coprono le partizioni di `AgendaAppuntamenti.verificaFascia` (data mancante, passata, chiusa o prenotabile, ora mancante, trascorsa, fuori griglia o valida). I test HTTP riprendono `TC_4.1_1–7`, oltre a consultazione, proprietà, ruoli, annullamento, riprogrammazione e protezione CSRF. `TC_4.1_6` simula un errore al commit e verifica l’assenza di conferma e di notifica. Se l’esito di un commit reale è ignoto dopo una disconnessione, la pagina chiede di controllare l’agenda prima di riprovare. Per verificare la concorrenza effettiva contro Azure SQL serve un ambiente di test approvato.
 
 ## Test e avvio
 
@@ -38,6 +85,12 @@ Per l'avvio configura le variabili d'ambiente nella shell o nell'IDE.
 
 La configurazione JDBC usa la porta 1433, la cifratura e la verifica del certificato del server.
 Non salvare credenziali nel repository.
+
+## Gestione Utenti
+
+La pagina iniziale `/` consente la registrazione e l'accesso; dopo il login i clienti possono visualizzare e aggiornare il profilo o disattivare l'account. Le API usano JSON:API 1.1 e sessioni HTTP protette da CSRF. Le password vengono salvate con Argon2id e le utenze amministrative devono essere già presenti nella tabella `Amministratore`.
+
+Il cookie di sessione è `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita. Per lo sviluppo locale su HTTP, impostare `SESSION_COOKIE_SECURE=false` nella shell; in ambienti HTTPS mantenere il valore predefinito.
 
 ## Collaborazione GitHub
 

@@ -10,29 +10,60 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Atelier d'Auria, pagina iniziale">ATELIER <span>D'AURIA</span></a>
-    <nav aria-label="Navigazione principale"><a class="active" href="/">Collezione</a><a href="/admin.html">Area amministrazione</a></nav>
+    <a class="brand" href="/" aria-label="Atelier d'Auria, pagina iniziale">
+      ATELIER <span>D'AURIA</span>
+    </a>
+    <nav aria-label="Navigazione principale">
+      <a class="active" href="/">Collezione</a>
+      <a href="/account.html">Accedi / Registrati</a>
+      <a href="/admin.html">Area amministrazione</a>
+    </nav>
   </header>
+
   <main>
     <section class="hero">
       <p class="eyebrow">Atelier d'Auria · Collezione</p>
       <h1>La bellezza,<br><em>scelta con cura.</em></h1>
-      <p class="hero-copy">Capi e accessori selezionati per accompagnare i tuoi momenti più speciali.</p>
-      <a class="text-link" href="#prodotti">Scopri la collezione <span aria-hidden="true">↓</span></a>
+      <p class="hero-copy">
+        Capi e accessori selezionati per accompagnare i tuoi momenti più speciali.
+      </p>
+      <a class="text-link" href="#prodotti">
+        Scopri la collezione <span aria-hidden="true">↓</span>
+      </a>
     </section>
+
     <section id="prodotti" class="catalog-section">
       <div class="section-heading">
-        <div><p class="eyebrow">La selezione</p><h2>Catalogo prodotti</h2></div>
+        <div>
+          <p class="eyebrow">La selezione</p>
+          <h2>Catalogo prodotti</h2>
+        </div>
+
         <form id="ricerca-form" class="search-form" role="search">
-          <label class="visually-hidden" for="ricerca">Cerca nel catalogo</label>
-          <input id="ricerca" name="q" type="search" placeholder="Cerca un capo o un accessorio">
+          <label class="visually-hidden" for="ricerca">
+            Cerca nel catalogo
+          </label>
+          <input
+            id="ricerca"
+            name="q"
+            type="search"
+            placeholder="Cerca un capo o un accessorio"
+          >
           <button type="submit" aria-label="Cerca">⌕</button>
         </form>
       </div>
-      <p id="stato-catalogo" class="status" role="status" aria-live="polite">Caricamento della collezione…</p>
+
+      <p id="stato-catalogo" class="status" role="status" aria-live="polite">
+        Caricamento della collezione…
+      </p>
+
       <div id="lista-prodotti" class="product-grid"></div>
     </section>
   </main>
-  <footer><span>ATELIER D'AURIA</span><span>Eleganza, con misura.</span></footer>
+
+  <footer>
+    <span>ATELIER D'AURIA</span>
+    <span>Eleganza, con misura.</span>
+  </footer>
 </body>
 </html>
