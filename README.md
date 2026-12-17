@@ -86,6 +86,12 @@ Per l'avvio configura le variabili d'ambiente nella shell o nell'IDE.
 La configurazione JDBC usa la porta 1433, la cifratura e la verifica del certificato del server.
 Non salvare credenziali nel repository.
 
+## Gestione Utenti
+
+La pagina iniziale `/` consente la registrazione e l'accesso; dopo il login i clienti possono visualizzare e aggiornare il profilo o disattivare l'account. Le API usano JSON:API 1.1 e sessioni HTTP protette da CSRF. Le password vengono salvate con Argon2id e le utenze amministrative devono essere già presenti nella tabella `Amministratore`.
+
+Il cookie di sessione è `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita. Per lo sviluppo locale su HTTP, impostare `SESSION_COOKIE_SECURE=false` nella shell; in ambienti HTTPS mantenere il valore predefinito.
+
 ## Collaborazione GitHub
 
 Lavora su un branch dedicato. Prima di ogni push esegui i test e attendi l'approvazione esplicita del proprietario.
