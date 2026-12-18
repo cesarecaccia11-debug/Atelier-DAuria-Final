@@ -39,13 +39,13 @@ BEGIN
         THROW 51003, N''Dati di consegna incompleti o troppo lunghi.'', 1;
 
     DECLARE @Righe TABLE (
-        IdVariante BIGINT NOT NULL PRIMARY KEY,
+        IdVariante VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL PRIMARY KEY,
         Quantita INT NOT NULL,
         PrezzoUnitario DECIMAL(19, 4) NOT NULL,
         QuantitaVendibile INT NOT NULL
     );
     DECLARE @IdOrdine BIGINT;
-    DECLARE @IdVarianteNonDisponibile BIGINT;
+    DECLARE @IdVarianteNonDisponibile VARCHAR(255);
     DECLARE @QuantitaDisponibile INT;
 
     BEGIN TRY
@@ -67,7 +67,7 @@ BEGIN
 
         INSERT INTO @Righe (IdVariante, Quantita, PrezzoUnitario, QuantitaVendibile)
         SELECT r.IdVariante, r.Quantita, p.Prezzo,
-               CASE WHEN p.Attivo = 1 AND v.Attiva = 1 THEN v.QuantitaDisponibile ELSE 0 END
+               CASE WHEN p.Attivo = 1 AND v.Attiva = 1 THEN v.[QuantitàDisp] ELSE 0 END
         FROM dbo.RigaCarrello AS r WITH (UPDLOCK, HOLDLOCK)
         JOIN dbo.VarianteProdotto AS v WITH (UPDLOCK, HOLDLOCK) ON v.IdVariante = r.IdVariante
         JOIN dbo.Prodotto AS p WITH (HOLDLOCK) ON p.IdProdotto = v.IdProdotto
@@ -93,10 +93,10 @@ BEGIN
         END;
 
         UPDATE v
-        SET QuantitaDisponibile = v.QuantitaDisponibile - r.Quantita
+        SET [QuantitàDisp] = v.[QuantitàDisp] - r.Quantita
         FROM dbo.VarianteProdotto AS v
         JOIN @Righe AS r ON r.IdVariante = v.IdVariante
-        WHERE v.QuantitaDisponibile >= r.Quantita;
+        WHERE v.[QuantitàDisp] >= r.Quantita;
 
         IF @@ROWCOUNT <> @NumeroRighe
             THROW 51006, N''La disponibilità è cambiata durante il checkout.'', 1;
@@ -126,7 +126,7 @@ BEGIN
     END CATCH;
 
     SELECT @IdOrdine AS IdOrdine,
-           CONVERT(BIGINT, NULL) AS IdVarianteNonDisponibile,
+           CONVERT(VARCHAR(255), NULL) AS IdVarianteNonDisponibile,
            CONVERT(INT, NULL) AS QuantitaDisponibile;
 END;';
 

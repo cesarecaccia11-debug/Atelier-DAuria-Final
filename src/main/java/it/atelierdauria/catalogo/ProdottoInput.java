@@ -14,6 +14,7 @@ public record ProdottoInput(
         BigDecimal prezzo,
         String designer,
         String stile,
+        String tipoAccessorio,
         List<VarianteInput> varianti) {
 
     public record VarianteInput(Taglia taglia, Integer quantitaDisponibile) {}

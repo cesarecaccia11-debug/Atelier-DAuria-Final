@@ -1,3 +1,5 @@
+import { leggiCsrf } from "/js/sessione.js";
+
 const statusMessage = document.querySelector('#stato-admin');
 const productList = document.querySelector('#lista-admin');
 const form = document.querySelector('#prodotto-form');
@@ -5,6 +7,7 @@ const typeField = form.elements.tipo;
 const formTitle = document.querySelector('#titolo-form');
 const deactivateButton = document.querySelector('#disattiva-prodotto');
 const dressFields = document.querySelector('#dati-abito');
+const accessoryFields = document.querySelector('#dati-accessorio');
 const sizeFields = document.querySelector('#quantita-taglie');
 const dressSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 let selectedId = null;
@@ -22,6 +25,9 @@ function renderSizeFields(values = {}) {
     return label;
   }));
   dressFields.hidden = typeField.value !== 'ABITO';
+  accessoryFields.hidden = !dressFields.hidden;
+  form.elements.tipoAccessorio.disabled = accessoryFields.hidden;
+  form.elements.tipoAccessorio.required = !accessoryFields.hidden;
 }
 
 function resetForm() {
@@ -35,9 +41,16 @@ function resetForm() {
 }
 
 async function request(url, options = {}) {
+  const headers = { Accept: 'application/json', ...options.headers };
+  if (options.method && options.method !== 'GET') {
+    headers['X-XSRF-TOKEN'] = await leggiCsrf();
+  }
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
   const response = await fetch(url, {
     ...options,
-    headers: { Accept: 'application/json', ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
+    headers
   });
   if (!response.ok) {
     let message = response.status === 401 ? 'Accedi come amministratore per gestire il catalogo.'
@@ -74,7 +87,7 @@ async function loadProducts() {
 
 async function selectProduct(product, button) {
   try {
-    const fullProduct = await request(`/api/admin/catalogo/${product.idProdotto}`);
+    const fullProduct = await request(`/api/admin/catalogo/${encodeURIComponent(product.idProdotto)}`);
     selectedId = product.idProdotto;
     productList.querySelectorAll('button').forEach((item) => item.classList.remove('selected'));
     button.classList.add('selected');
@@ -88,6 +101,7 @@ async function selectProduct(product, button) {
     form.elements.descrizione.value = product.descrizione || '';
     form.elements.designer.value = product.designer || '';
     form.elements.stile.value = product.stile || '';
+    form.elements.tipoAccessorio.value = fullProduct.tipoAccessorio || '';
     renderSizeFields(values);
     formTitle.textContent = 'Modifica prodotto';
     deactivateButton.hidden = !product.attivo;
@@ -105,6 +119,7 @@ function buildPayload(immagineCaricata = null) {
     colore: data.get('colore') || null, materiale: data.get('materiale') || null,
     immagine: immagineCaricata || data.get('immagine')?.trim() || null, descrizione: data.get('descrizione') || null,
     designer: data.get('designer') || null, stile: data.get('stile') || null,
+    tipoAccessorio: data.get('tipoAccessorio')?.trim() || null,
     varianti: sizes.map((size) => ({ taglia: size, quantitaDisponibile: data.get(`taglia-${size}`) === '' ? null : Number(data.get(`taglia-${size}`)) }))
   };
 }
@@ -124,7 +139,7 @@ form.addEventListener('submit', async (event) => {
       const upload = await request('/api/admin/catalogo/immagine', { method: 'POST', body: immagineForm });
       immagineCaricata = upload.immagine;
     }
-    await request(editing ? `/api/admin/catalogo/${selectedId}` : '/api/admin/catalogo', {
+    await request(editing ? `/api/admin/catalogo/${encodeURIComponent(selectedId)}` : '/api/admin/catalogo', {
       method: editing ? 'PUT' : 'POST', body: JSON.stringify(buildPayload(immagineCaricata))
     });
     statusMessage.textContent = editing ? 'Prodotto aggiornato correttamente.' : 'Prodotto inserito correttamente.';
@@ -134,7 +149,7 @@ form.addEventListener('submit', async (event) => {
 deactivateButton.addEventListener('click', async () => {
   if (selectedId === null || !window.confirm('Disattivare questo prodotto dal catalogo?')) return;
   try {
-    await request(`/api/admin/catalogo/${selectedId}`, { method: 'DELETE' });
+    await request(`/api/admin/catalogo/${encodeURIComponent(selectedId)}`, { method: 'DELETE' });
     statusMessage.textContent = 'Prodotto disattivato. La scheda è stata conservata per gli ordini storici.';
     resetForm(); await loadProducts();
   } catch (error) { statusMessage.textContent = error.message; }

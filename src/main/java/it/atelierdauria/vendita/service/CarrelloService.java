@@ -1,5 +1,6 @@
 package it.atelierdauria.vendita.service;
 
+import it.atelierdauria.catalogo.IdentificativoCatalogo;
 import it.atelierdauria.vendita.Carrello;
 import it.atelierdauria.vendita.dao.CarrelloDao;
 import org.springframework.stereotype.Service;
@@ -21,10 +22,10 @@ public class CarrelloService {
         return dao.varianti();
     }
     @Transactional
-    public void imposta(long variante, int quantita, boolean aggiungi) {
+    public void imposta(String variante, int quantita, boolean aggiungi) {
         long cliente = accesso.cliente();
-        if (quantita <= 0 || variante <= 0)
-            throw new ProblemaVendita(BAD_REQUEST, "Variante e quantità devono essere interi positivi.");
+        if (quantita <= 0 || !IdentificativoCatalogo.valido(variante))
+            throw new ProblemaVendita(BAD_REQUEST, "Indica una variante valida e una quantità positiva.");
         dao.bloccaCarrello(cliente);
         int precedente = dao.quantita(cliente,variante);
         if (!aggiungi && precedente == 0) throw assente();
@@ -36,8 +37,10 @@ public class CarrelloService {
         else dao.modifica(cliente,variante,(int) totale);
     }
     @Transactional
-    public void rimuovi(long variante) {
+    public void rimuovi(String variante) {
         long cliente = accesso.cliente();
+        if (!IdentificativoCatalogo.valido(variante))
+            throw new ProblemaVendita(BAD_REQUEST, "Identificativo variante non valido.");
         dao.bloccaCarrello(cliente);
         if (dao.rimuovi(cliente,variante) == 0) throw assente();
     }

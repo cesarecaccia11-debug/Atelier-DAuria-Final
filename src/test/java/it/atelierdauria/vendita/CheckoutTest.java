@@ -32,9 +32,9 @@ class CheckoutTest {
         assertThrows(ProblemaVendita.class,()->new Consegna("Anna","Via Roma","12","  ","Salerno","SA","123"));
     }
     @Test void tc31_4_disponibilitaInsufficiente() {
-        when(dao.inoltra(7,dati)).thenReturn(new CheckoutDao.Esito(null,9L,2));
+        when(dao.inoltra(7,dati)).thenReturn(new CheckoutDao.Esito(null,"variante-9",2));
         var problema=assertThrows(ProblemaVendita.class,()->checkout.inoltra(dati));
-        assertEquals("Variante 9: disponibili 2 unità.",problema.getMessage());
+        assertEquals("Variante variante-9: disponibili 2 unità.",problema.getMessage());
     }
     @Test void confermaRestituisceIdentificativo() {
         when(dao.inoltra(7,dati)).thenReturn(new CheckoutDao.Esito(54L,null,null));

@@ -48,13 +48,14 @@ CREATE TABLE dbo.Amministratore (
 );
 
 CREATE TABLE dbo.Prodotto (
-    IdProdotto BIGINT IDENTITY(1, 1) NOT NULL,
+    IdProdotto VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
     Tipo NVARCHAR(12) COLLATE Latin1_General_100_BIN2 NOT NULL,
-    Nome NVARCHAR(160) NOT NULL,
+    Nome VARCHAR(16) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NOT NULL,
     Descrizione NVARCHAR(1000) NULL,
     Colore NVARCHAR(100) NULL,
-    Materiale NVARCHAR(200) NULL,
-    Immagine NVARCHAR(2048) NULL,
+    Materiale VARCHAR(200) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NULL,
+    img VARCHAR(100) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NULL,
+    [QuantitàDisp] INT NULL,
     Prezzo DECIMAL(19, 4) NOT NULL,
     Attivo BIT NOT NULL CONSTRAINT DF_Prodotto_Attivo DEFAULT (1),
     CONSTRAINT PK_Prodotto PRIMARY KEY (IdProdotto),
@@ -67,31 +68,36 @@ CREATE TABLE dbo.Prodotto (
 );
 
 CREATE TABLE dbo.Abito (
-    IdProdotto BIGINT NOT NULL,
+    IdProdotto VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
     Tipo NVARCHAR(12) COLLATE Latin1_General_100_BIN2 NOT NULL CONSTRAINT DF_Abito_Tipo DEFAULT (N'ABITO'),
-    Designer NVARCHAR(255) NOT NULL,
-    Stile NVARCHAR(100) NOT NULL,
+    Designer VARCHAR(255) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NOT NULL,
+    Stile VARCHAR(100) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NOT NULL,
     CONSTRAINT PK_Abito PRIMARY KEY (IdProdotto),
-    CONSTRAINT FK_Abito_Prodotto FOREIGN KEY (IdProdotto, Tipo)
-        REFERENCES dbo.Prodotto (IdProdotto, Tipo),
+    CONSTRAINT FK_Abito_Prodotto FOREIGN KEY (IdProdotto) REFERENCES dbo.Prodotto (IdProdotto),
+    CONSTRAINT FK_Abito_ProdottoTipo FOREIGN KEY (IdProdotto, Tipo) REFERENCES dbo.Prodotto (IdProdotto, Tipo),
     CONSTRAINT CK_Abito_Tipo CHECK (Tipo = N'ABITO' AND DATALENGTH(Tipo) = DATALENGTH(N'ABITO')),
     CONSTRAINT CK_Abito_Descrittivi CHECK (LEN(TRIM(Designer)) > 0 AND LEN(TRIM(Stile)) > 0)
 );
 
 CREATE TABLE dbo.Accessorio (
-    IdProdotto BIGINT NOT NULL,
-    Tipo NVARCHAR(12) COLLATE Latin1_General_100_BIN2 NOT NULL CONSTRAINT DF_Accessorio_Tipo DEFAULT (N'ACCESSORIO'),
+    IdProdotto VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
+    TipoProdotto NVARCHAR(12) COLLATE Latin1_General_100_BIN2 NOT NULL
+        CONSTRAINT DF_Accessorio_TipoProdotto DEFAULT (N'ACCESSORIO'),
+    Tipo VARCHAR(255) COLLATE Latin1_General_100_CI_AS_SC_UTF8 NOT NULL,
     CONSTRAINT PK_Accessorio PRIMARY KEY (IdProdotto),
-    CONSTRAINT FK_Accessorio_Prodotto FOREIGN KEY (IdProdotto, Tipo)
-        REFERENCES dbo.Prodotto (IdProdotto, Tipo),
-    CONSTRAINT CK_Accessorio_Tipo CHECK (Tipo = N'ACCESSORIO' AND DATALENGTH(Tipo) = DATALENGTH(N'ACCESSORIO'))
+    CONSTRAINT FK_Accessorio_Prodotto FOREIGN KEY (IdProdotto) REFERENCES dbo.Prodotto (IdProdotto),
+    CONSTRAINT FK_Accessorio_ProdottoTipo FOREIGN KEY (IdProdotto, TipoProdotto) REFERENCES dbo.Prodotto (IdProdotto, Tipo),
+    CONSTRAINT CK_Accessorio_TipoProdotto CHECK (
+        TipoProdotto = N'ACCESSORIO' AND DATALENGTH(TipoProdotto) = DATALENGTH(N'ACCESSORIO')
+    ),
+    CONSTRAINT CK_Accessorio_Tipo CHECK (LEN(TRIM(Tipo)) > 0)
 );
 
 CREATE TABLE dbo.VarianteProdotto (
-    IdVariante BIGINT IDENTITY(1, 1) NOT NULL,
-    IdProdotto BIGINT NOT NULL,
+    IdVariante VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
+    IdProdotto VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
     Taglia NVARCHAR(12) COLLATE Latin1_General_100_BIN2 NOT NULL,
-    QuantitaDisponibile INT NOT NULL,
+    [QuantitàDisp] INT NOT NULL,
     Attiva BIT NOT NULL CONSTRAINT DF_VarianteProdotto_Attiva DEFAULT (1),
     CONSTRAINT PK_VarianteProdotto PRIMARY KEY (IdVariante),
     CONSTRAINT FK_VarianteProdotto_Prodotto FOREIGN KEY (IdProdotto) REFERENCES dbo.Prodotto (IdProdotto),
@@ -100,7 +106,7 @@ CREATE TABLE dbo.VarianteProdotto (
         Taglia IN (N'XS', N'S', N'M', N'L', N'XL', N'XXL', N'UNICA')
         AND DATALENGTH(Taglia) = DATALENGTH(TRIM(Taglia))
     ),
-    CONSTRAINT CK_VarianteProdotto_Quantita CHECK (QuantitaDisponibile >= 0)
+    CONSTRAINT CK_VarianteProdotto_Quantita CHECK ([QuantitàDisp] >= 0)
 );
 
 CREATE TABLE dbo.Carrello (
@@ -112,7 +118,7 @@ CREATE TABLE dbo.Carrello (
 
 CREATE TABLE dbo.RigaCarrello (
     IdCliente BIGINT NOT NULL,
-    IdVariante BIGINT NOT NULL,
+    IdVariante VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
     Quantita INT NOT NULL,
     CONSTRAINT PK_RigaCarrello PRIMARY KEY (IdCliente, IdVariante),
     CONSTRAINT FK_RigaCarrello_Carrello FOREIGN KEY (IdCliente) REFERENCES dbo.Carrello (IdCliente),
@@ -151,7 +157,7 @@ CREATE TABLE dbo.Ordine (
 CREATE TABLE dbo.RigaOrdine (
     IdOrdine BIGINT NOT NULL,
     NumeroRiga INT NOT NULL,
-    IdVariante BIGINT NOT NULL,
+    IdVariante VARCHAR(255) COLLATE Latin1_General_100_BIN2_UTF8 NOT NULL,
     Quantita INT NOT NULL,
     PrezzoAcquisto DECIMAL(19, 4) NOT NULL,
     CONSTRAINT PK_RigaOrdine PRIMARY KEY (IdOrdine, NumeroRiga),
@@ -200,9 +206,9 @@ GO
 CREATE VIEW dbo.GiacenzaProdotto
 AS
 SELECT p.IdProdotto,
-       COALESCE(SUM(CONVERT(BIGINT, v.QuantitaDisponibile)), CONVERT(BIGINT, 0)) AS QuantitaTotale
+       COALESCE(SUM(CONVERT(BIGINT, v.[QuantitàDisp])), CONVERT(BIGINT, 0)) AS QuantitaTotale
 FROM dbo.Prodotto AS p
-LEFT JOIN dbo.VarianteProdotto AS v ON v.IdProdotto = p.IdProdotto
+LEFT JOIN dbo.VarianteProdotto AS v ON v.IdProdotto = p.IdProdotto AND v.Attiva = 1
 GROUP BY p.IdProdotto;
 GO
 

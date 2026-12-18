@@ -9,8 +9,8 @@ import java.util.Optional;
 /** Persistenza Spring JDBC del catalogo prodotti. */
 public interface CatalogoDao {
     List<ProdottoCatalogo> cerca(String testo, boolean includiDisattivi);
-    Optional<ProdottoCatalogo> dettagli(long idProdotto, boolean includiDisattivi);
-    long inserisci(ProdottoInput input);
-    boolean modifica(long idProdotto, ProdottoInput input);
-    boolean disattiva(long idProdotto);
+    Optional<ProdottoCatalogo> dettagli(String idProdotto, boolean includiDisattivi);
+    String inserisci(ProdottoInput input);
+    boolean modifica(String idProdotto, ProdottoInput input);
+    boolean disattiva(String idProdotto);
 }

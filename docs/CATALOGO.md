@@ -8,23 +8,23 @@
 - `GET /api/catalogo?q=...` cerca i soli prodotti attivi.
 - `GET /api/catalogo/{id}` legge un prodotto attivo e le sue varianti attive.
 - `GET /api/admin/catalogo` e `GET /api/admin/catalogo/{id}` richiedono un amministratore.
-- `POST`, `PUT` e `DELETE /api/admin/catalogo/{id}` gestiscono i prodotti; `DELETE` disattiva prodotto e varianti.
+- `POST /api/admin/catalogo` crea un prodotto. `PUT /api/admin/catalogo/{id}` lo aggiorna e `DELETE /api/admin/catalogo/{id}` disattiva prodotto e varianti.
 - `POST /api/admin/catalogo/immagine` riceve un campo multipart `file` e restituisce il riferimento immagine.
 
 Le operazioni amministrative sono protette da `CatalogoProtectionProxy`. Identità e ruolo provengono dal contratto `Autenticazione.Identita` del modulo Utenti; il proxy non accetta ruolo o identificativo da campi, query o header inviati dal browser.
 
 ## Integrazione con Gestione Utenti
 
-Quando il login sarà disponibile, dopo aver verificato le credenziali tramite `Autenticazione.autentica`, il controller di login deve conservare l'oggetto `Autenticazione.Identita` nella sessione server con attributo `Autenticazione.Identita.class.getName()`. Al logout la sessione deve essere invalidata. `IdentitaCatalogoDaSessione` legge esclusivamente questo attributo e non crea una sessione per i visitatori.
-
-Finché il modulo Utenti non imposta l'identità autenticata in sessione, le API di amministrazione rispondono con `401`; un'identità con ruolo `CLIENTE` riceve `403`. Non è prevista un'identità amministrativa predefinita.
+Il Catalogo legge il principal dal contesto Spring Security popolato dalla sessione del modulo Utenti. Le API amministrative restituiscono `401` al visitatore e `403` al cliente autenticato.
 
 ## Immagini
 
-Il database conserva in `Prodotto.Immagine` il riferimento all'immagine, non i byte del file. Il caricamento accetta PNG e JPEG validi fino a 5 MB. I file vengono salvati fuori dal repository sotto `./uploads/catalogo`; il percorso può essere sostituito con la variabile d'ambiente `CATALOGO_IMMAGINI_DIRECTORY`. L'applicazione li serve sotto `/catalogo-images/`. In distribuzione il percorso deve essere su uno storage persistente condiviso da tutte le istanze dell'applicazione.
+Il database conserva in `Prodotto.img` il riferimento all'immagine, lungo al massimo 100 byte UTF-8. Il JSON espone il riferimento come `immagine`. Il caricamento accetta PNG e JPEG validi fino a 5 MB. I file vengono salvati fuori dal repository sotto `./uploads/catalogo`; il percorso può essere sostituito con la variabile d'ambiente `CATALOGO_IMMAGINI_DIRECTORY`. L'applicazione li serve sotto `/catalogo-images/`. In distribuzione il percorso deve essere su uno storage persistente condiviso da tutte le istanze dell'applicazione.
 
 ## Persistenza e test
 
 L'inserimento e la modifica sono transazionali e comprendono prodotto, specializzazione e varianti. La validazione richiede tutte le taglie `XS`, `S`, `M`, `L`, `XL`, `XXL` per gli abiti e `UNICA` per gli accessori; la quantità zero è valida. La disattivazione conserva i riferimenti utili agli ordini storici.
+
+`idProdotto` e `idVariante` sono stringhe JSON. L’applicazione genera UUID e accetta nei percorsi gli ID migrati e i codici ASCII di massimo 255 caratteri che iniziano con una lettera o una cifra e contengono solo lettere, cifre, punti, trattini, underscore o tilde. Il campo `tipoAccessorio` è obbligatorio quando `tipo` vale `ACCESSORIO`. La disponibilità per taglia viene dalle varianti e `quantitaTotale` dalla vista di giacenza.
 
 I test automatici isolano Service, Proxy e archiviazione immagini. Non si collegano al database Azure e non eseguono script SQL.

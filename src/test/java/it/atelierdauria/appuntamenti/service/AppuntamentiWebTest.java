@@ -4,7 +4,15 @@ import com.jayway.jsonpath.JsonPath;
 import it.atelierdauria.appuntamenti.Appuntamento;
 import it.atelierdauria.appuntamenti.StatoAppuntamento;
 import it.atelierdauria.appuntamenti.dao.AppuntamentoDao;
+import it.atelierdauria.catalogo.ProdottoCatalogo;
+import it.atelierdauria.catalogo.TipoProdotto;
+import it.atelierdauria.catalogo.dao.CatalogoDao;
+import it.atelierdauria.utenti.dao.UtenteRegistratoDao;
 import it.atelierdauria.utenti.service.Autenticazione;
+import it.atelierdauria.utenti.service.CredenzialeAccount;
+import it.atelierdauria.utenti.service.ProfiloCliente;
+import it.atelierdauria.vendita.dao.OrdiniDao;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -22,6 +31,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLTransientConnectionException;
 import java.time.LocalDate;
@@ -31,9 +41,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -52,6 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AppuntamentiWebTest {
     private static final String BASE = "/appuntamenti";
     private static final String API = BASE + "/api";
+    private static final String UTENTI = "/api/utenti";
     private static final String JSON_API = "application/vnd.api+json";
     private static final String SEDE = "Sede test";
     private static final LocalDate DATA = LocalDate.parse("2099-01-05");
@@ -63,7 +74,10 @@ class AppuntamentiWebTest {
 
     @Autowired WebApplicationContext contesto;
     @Autowired FilterChainProxy filtri;
-    @MockitoBean Autenticazione autenticazione;
+    @Autowired PasswordEncoder encoder;
+    @MockitoBean UtenteRegistratoDao utentiDao;
+    @MockitoBean CatalogoDao catalogoDao;
+    @MockitoBean OrdiniDao ordiniDao;
     @MockitoBean AppuntamentoDao dao;
     @MockitoBean DataSource dataSource;
     @MockitoSpyBean RegistroAppuntamenti registro;
@@ -81,10 +95,10 @@ class AppuntamentiWebTest {
 
     @Test
     void tc_4_1_1_ospiteDeveAccedereAncheSeHaUnTokenCsrf() throws Exception {
+        mvc.perform(get(BASE + "/").accept("text/html")).andExpect(redirectedUrl("/account.html"));
         mvc.perform(get(BASE + "/index.html").accept("text/html"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(BASE + "/login.html"));
-        mvc.perform(get(BASE + "/login.html")).andExpect(status().isOk())
+                .andExpect(redirectedUrl("/account.html"));
+        mvc.perform(get(BASE + "/login.html")).andExpect(redirectedUrl("/account.html"))
                 .andExpect(header().exists("Content-Security-Policy"));
         var accesso = csrf(new MockHttpSession());
         mvc.perform(accesso.usa(post(API + "/prenotazioni")).contentType(JSON_API).content(prenota("2099-01-05", "10:00")))
@@ -146,10 +160,14 @@ class AppuntamentiWebTest {
         verify(registro).registra(new ModificaAppuntamento(ID, ModificaAppuntamento.Tipo.PRENOTATO));
 
         when(dao.orariOccupati(SEDE, DATA)).thenReturn(Set.of(ORA));
-        mvc.perform(get(API + "/disponibilita").session(accesso.sessione()).param("sede", SEDE)
+        mvc.perform(get(API + "/disponibilita").session(accesso.sessione())
                         .param("data", DATA.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.attributes.orari").isArray())
-                .andExpect(jsonPath("$.data.attributes.orari.length()").value(1));
+                .andExpect(jsonPath("$.data.attributes.sede").value(SEDE))
+                .andExpect(jsonPath("$.data.attributes.orari.length()").value(1))
+                .andExpect(jsonPath("$.data.attributes.orari[0]").value("10:30:00"));
+        mvc.perform(get(API + "/disponibilita").session(accesso.sessione()).param("data", "2099-01-12"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.attributes.orari").isEmpty());
     }
 
     @Test
@@ -203,37 +221,100 @@ class AppuntamentiWebTest {
     @Test
     void logoutChiudeLaSessioneAppuntamenti() throws Exception {
         var accesso = accedi(Autenticazione.Ruolo.CLIENTE);
-        mvc.perform(post(BASE + "/logout").session(accesso.sessione())
-                        .param(accesso.parametro(), accesso.token()))
-                .andExpect(redirectedUrl(BASE + "/login.html"));
+        mvc.perform(accesso.usa(post(UTENTI + "/logout"))).andExpect(status().isNoContent());
         assertThat(accesso.sessione().isInvalid()).isTrue();
+        mvc.perform(get(UTENTI + "/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get(API + "/prenotazioni")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void registrazioneCreaUnaSessioneClienteChePersisteTraLePagine() throws Exception {
+        var iniziale = csrf(new MockHttpSession());
+        String materialeTest = UUID.randomUUID().toString();
+        when(utentiDao.creaCliente(any(), startsWith("$argon2id$"))).thenReturn(Long.toString(CLIENTE));
+        preparaCliente();
+        var risposta = mvc.perform(iniziale.usa(post(UTENTI + "/registrazione")).contentType(JSON_API).content("""
+                {"data":{"type":"registrazioni","attributes":{
+                  "email":"%s","password":"%s","confermaPassword":"%s","ruolo":"AMMINISTRATORE",
+                  "nome":"Persona","cognome":"Test","dataDiNascita":"1990-01-01",
+                  "indirizzo":"Via Test","prefissoTelefonico":"+39","telefono":"0123456789"
+                }}}
+                """.formatted(EMAIL, materialeTest, materialeTest)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.attributes.ruolo").value("CLIENTE"))
+                .andReturn();
+        var sessione = (MockHttpSession) risposta.getRequest().getSession(false);
+        mvc.perform(get(UTENTI + "/me").session(sessione)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attributes.nome").value("Persona"));
+        mvc.perform(get(API + "/sessione").session(sessione)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.meta.ruolo").value("CLIENTE"));
+        mvc.perform(get("/api/vendite/ordini").session(sessione)).andExpect(status().isOk());
+        verify(ordiniDao).delCliente(CLIENTE);
+    }
+
+    @Test
+    void ruoliProteggonoLeRotteAmministrativeEIlCatalogoRimanePubblico() throws Exception {
+        var cliente = accedi(Autenticazione.Ruolo.CLIENTE);
+        var admin = accedi(Autenticazione.Ruolo.AMMINISTRATORE);
+        for (String percorso : List.of("/admin.html", "/api/admin/catalogo", "/api/vendite/admin/ordini",
+                API + "/agenda")) {
+            mvc.perform(get(percorso)).andExpect(status().isUnauthorized());
+            mvc.perform(get(percorso).session(cliente.sessione())).andExpect(status().isForbidden());
+            mvc.perform(get(percorso).session(admin.sessione())).andExpect(status().isOk());
+        }
+        mvc.perform(admin.usa(put(UTENTI + "/me"))).andExpect(status().isForbidden());
+        mvc.perform(cliente.usa(delete("/api/admin/catalogo/prova-1"))).andExpect(status().isForbidden());
+        when(catalogoDao.disattiva("prova-1")).thenReturn(true);
+        mvc.perform(admin.usa(delete("/api/admin/catalogo/prova-1"))).andExpect(status().isNoContent());
+        verify(catalogoDao).disattiva("prova-1");
+        mvc.perform(get(UTENTI + "/me").session(admin.sessione())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attributes.ruolo").value("AMMINISTRATORE"));
+        mvc.perform(get("/index.html")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"link-admin\" href=\"/admin.html\" hidden")))
+                .andExpect(content().string(containsString("href=\"/vendite/ordini.html\"")));
+        var prodotto = new ProdottoCatalogo("prova-1", TipoProdotto.ACCESSORIO, "Prodotto di prova", null,
+                null, null, null, BigDecimal.TEN, true, null, null, "Borsa", List.of(), 0);
+        when(catalogoDao.cerca("", false)).thenReturn(List.of(prodotto));
+        when(catalogoDao.dettagli("prova-1", false)).thenReturn(Optional.of(prodotto));
+        mvc.perform(get("/api/catalogo")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].idProdotto").value("prova-1"));
+        mvc.perform(get("/api/catalogo/prova-1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Prodotto di prova"))
+                .andExpect(jsonPath("$.tipoAccessorio").value("Borsa"));
+        mvc.perform(get("/prodotto.html").param("id", "prova-1")).andExpect(status().isOk());
+        verify(catalogoDao).cerca("", false);
+        verify(catalogoDao).cerca("", true);
+        mvc.perform(csrf(new MockHttpSession()).usa(post("/api/vendite/checkout")))
+                .andExpect(status().isUnauthorized());
     }
 
     private Accesso accedi(Autenticazione.Ruolo ruolo) throws Exception {
         var iniziale = csrf(new MockHttpSession());
         String materialeTest = UUID.randomUUID().toString();
-        var memoriaTemporanea = new AtomicReference<char[]>();
-        when(autenticazione.autentica(eq(EMAIL), any(char[].class))).thenAnswer(invocazione -> {
-            char[] password = invocazione.getArgument(1);
-            assertThat(password).containsExactly(materialeTest.toCharArray());
-            memoriaTemporanea.set(password);
-            String id = ruolo == Autenticazione.Ruolo.CLIENTE ? Long.toString(CLIENTE) : "CF-TEST";
-            return Optional.of(new Autenticazione.Identita(id, ruolo));
-        });
-        var risposta = mvc.perform(post(BASE + "/login").session(iniziale.sessione())
-                        .param("username", EMAIL).param("password", materialeTest)
-                        .param(iniziale.parametro(), iniziale.token()))
-                .andExpect(redirectedUrl(BASE + "/index.html")).andReturn();
-        assertThat(memoriaTemporanea.get()).containsOnly('\0');
+        String id = ruolo == Autenticazione.Ruolo.CLIENTE ? Long.toString(CLIENTE) : "CF-TEST";
+        when(utentiDao.trovaCredenziale(EMAIL)).thenReturn(Optional.of(
+                new CredenzialeAccount(id, encoder.encode(materialeTest), ruolo, true)));
+        when(utentiDao.identitaAttiva(id, ruolo)).thenReturn(true);
+        var risposta = mvc.perform(iniziale.usa(post(UTENTI + "/login")).contentType(JSON_API).content("""
+                {"data":{"type":"credenziali","attributes":{"email":"%s","password":"%s"}}}
+                """.formatted(EMAIL, materialeTest)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.attributes.ruolo").value(ruolo.name()))
+                .andReturn();
         return csrf((MockHttpSession) risposta.getRequest().getSession(false));
     }
 
+    private void preparaCliente() {
+        String id = Long.toString(CLIENTE);
+        when(utentiDao.identitaAttiva(id, Autenticazione.Ruolo.CLIENTE)).thenReturn(true);
+        when(utentiDao.trovaProfilo(id)).thenReturn(Optional.of(new ProfiloCliente(
+                id, EMAIL, "Persona", "Test", LocalDate.of(1990, 1, 1), "Via Test", "+39", "0123456789")));
+    }
+
     private Accesso csrf(MockHttpSession sessione) throws Exception {
-        var risposta = mvc.perform(get(API + "/csrf").session(sessione).accept(JSON_API))
+        var risposta = mvc.perform(get(UTENTI + "/csrf").session(sessione).accept(JSON_API))
                 .andExpect(status().isOk()).andReturn();
         String json = risposta.getResponse().getContentAsString();
-        return new Accesso(sessione, JsonPath.read(json, "$.meta.headerName"),
-                JsonPath.read(json, "$.meta.parameterName"), JsonPath.read(json, "$.meta.token"));
+        return new Accesso(sessione, risposta.getResponse().getCookie("XSRF-TOKEN"),
+                JsonPath.read(json, "$.data.attributes.token"));
     }
 
     private static Appuntamento confermato(LocalDateTime dataOra) {
@@ -242,7 +323,7 @@ class AppuntamentiWebTest {
 
     private static String prenota(String data, String ora) {
         return """
-                {"data":{"type":"appuntamenti","attributes":{"sede":"Sede test","data":%s,"ora":%s}}}
+                {"data":{"type":"appuntamenti","attributes":{"data":%s,"ora":%s}}}
                 """.formatted(stringaJson(data), stringaJson(ora));
     }
 
@@ -256,9 +337,9 @@ class AppuntamentiWebTest {
                 """.formatted(id, attributi);
     }
 
-    private record Accesso(MockHttpSession sessione, String header, String parametro, String token) {
+    private record Accesso(MockHttpSession sessione, Cookie cookie, String token) {
         MockHttpServletRequestBuilder usa(MockHttpServletRequestBuilder richiesta) {
-            return richiesta.session(sessione).header(header, token).accept(JSON_API);
+            return richiesta.session(sessione).cookie(cookie).header("X-XSRF-TOKEN", token).accept(JSON_API);
         }
     }
 }

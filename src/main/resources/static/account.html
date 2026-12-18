@@ -6,7 +6,7 @@
     <meta name="description" content="Accedi o crea il tuo account Atelier d'Auria.">
     <title>Account | Atelier d'Auria</title>
     <link rel="stylesheet" href="/css/utenti.css">
-    <script src="/js/utenti.js" defer></script>
+    <script src="/js/utenti.js" type="module"></script>
 </head>
 <body>
 <header class="site-header">
@@ -22,7 +22,7 @@
 
     <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
-    <section id="guest-view" class="auth-grid">
+    <section id="guest-view" class="auth-grid" hidden>
         <article class="card">
             <h2>Accedi</h2>
             <form id="login-form">
@@ -61,7 +61,7 @@
             </div>
             <button id="logout-button" class="button-secondary" type="button">Esci</button>
         </div>
-        <p id="admin-note" hidden>Hai effettuato l'accesso con un account amministratore. Il profilo cliente non è disponibile.</p>
+        <p id="admin-note" hidden><a href="/admin.html">Area amministrazione</a></p>
         <form id="profile-form">
             <div class="field-row">
                 <label>Nome <input name="nome" maxlength="100" required></label>

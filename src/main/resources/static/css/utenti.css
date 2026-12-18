@@ -61,3 +61,4 @@ footer { padding: 1rem; color: var(--muted); text-align: center; }
     .field-row { grid-template-columns: 1fr; }
     .account-heading { align-items: flex-start; }
 }
+[hidden] { display: none !important; }

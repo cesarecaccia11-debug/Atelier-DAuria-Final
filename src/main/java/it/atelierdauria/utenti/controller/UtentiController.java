@@ -117,6 +117,12 @@ public class UtentiController {
 
     @GetMapping(path = "/me", produces = JSON_API)
     public ResponseEntity<JsonApiResponse> profilo(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof Autenticazione.Identita admin
+                && admin.ruolo() == Autenticazione.Ruolo.AMMINISTRATORE) {
+            return ResponseEntity.ok().contentType(MediaType.parseMediaType(JSON_API))
+                    .body(JsonApiResponse.data(new JsonApiResource("sessioni", "attiva",
+                            Map.of("autenticato", true, "ruolo", admin.ruolo().name()))));
+        }
         Autenticazione.Identita identita = identita(authentication);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(JSON_API))
                 .body(JsonApiResponse.data(profiloResource(utentiService.profilo(identita.identificativo()))));
@@ -169,7 +175,8 @@ public class UtentiController {
         return new JsonApiResource("clienti", profilo.idCliente(), Map.of(
                 "email", profilo.email(), "nome", profilo.nome(), "cognome", profilo.cognome(),
                 "prefissoTelefonico", profilo.prefissoTelefonico(), "telefono", profilo.telefono(),
-                "indirizzo", profilo.indirizzo(), "dataDiNascita", profilo.dataDiNascita().toString()));
+                "indirizzo", profilo.indirizzo(), "dataDiNascita", profilo.dataDiNascita().toString(),
+                "ruolo", Autenticazione.Ruolo.CLIENTE.name()));
     }
 
     private static <T> T attributes(RichiestaJsonApi<T> richiesta, String tipo) {

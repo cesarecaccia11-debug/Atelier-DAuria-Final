@@ -3,6 +3,7 @@ package it.atelierdauria.appuntamenti.controller;
 import it.atelierdauria.appuntamenti.Appuntamento;
 import it.atelierdauria.appuntamenti.StatoAppuntamento;
 import it.atelierdauria.appuntamenti.service.GestioneAppuntamentiService;
+import it.atelierdauria.appuntamenti.service.GestioneAppuntamentiService.Disponibilita;
 import it.atelierdauria.utenti.service.Autenticazione.Identita;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,11 @@ public class AppuntamentiController {
         return "redirect:/appuntamenti/index.html";
     }
 
+    @GetMapping("/login.html")
+    String login() {
+        return "redirect:/account.html";
+    }
+
     @GetMapping(value = "/api/csrf", produces = JSON_API)
     @ResponseBody
     Map<String, Map<String, String>> csrf(CsrfToken csrf) {
@@ -59,10 +65,11 @@ public class AppuntamentiController {
 
     @GetMapping(value = "/api/disponibilita", produces = JSON_API)
     @ResponseBody
-    Documento<Risorsa<FasceDisponibili>> disponibilita(@AuthenticationPrincipal Identita identita,
-            @RequestParam String sede, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return new Documento<>(new Risorsa<>("disponibilita", sede + "/" + data,
-                new FasceDisponibili(sede, data, service.disponibilita(identita, sede, data))));
+    Documento<Risorsa<Disponibilita>> disponibilita(@AuthenticationPrincipal Identita identita,
+            @RequestParam(required = false) String sede,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+        var fasce = service.disponibilita(identita, sede, data);
+        return new Documento<>(new Risorsa<>("disponibilita", fasce.sede() + "/" + data, fasce));
     }
 
     @PostMapping(value = "/api/prenotazioni", consumes = JSON_API, produces = JSON_API)
@@ -144,7 +151,6 @@ public class AppuntamentiController {
 
     record Documento<T>(T data) {}
     record Risorsa<T>(String type, String id, T attributes) {}
-    record FasceDisponibili(String sede, LocalDate data, List<LocalTime> orari) {}
     record NuovaPrenotazione(String sede, LocalDate data, LocalTime ora, String nota) {}
     record Annullamento(StatoAppuntamento stato) {}
     record Spostamento(LocalDate data, LocalTime ora) {}

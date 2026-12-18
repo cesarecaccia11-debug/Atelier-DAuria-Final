@@ -32,8 +32,8 @@ class CatalogoProtectionProxyTest {
 
     @Test
     void ospitePuòConsultareSenzaIdentità() {
-        var prodotto = new ProdottoCatalogo(1, TipoProdotto.ACCESSORIO, "Borsa", null, null, null, null,
-                new BigDecimal("30"), true, null, null, List.of(), 0);
+        var prodotto = new ProdottoCatalogo("borsa-1", TipoProdotto.ACCESSORIO, "Borsa", null, null, null, null,
+                new BigDecimal("30"), true, null, null, "Borsa", List.of(), 0);
         when(reale.cerca("borsa")).thenReturn(List.of(prodotto));
 
         assertEquals(1, proxy.cerca("borsa").size());
@@ -53,12 +53,12 @@ class CatalogoProtectionProxyTest {
         when(identita.identita()).thenReturn(Optional.of(
                 new Autenticazione.Identita("100", Autenticazione.Ruolo.CLIENTE)));
 
-        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.modifica(1, null)).status().value());
-        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.disattiva(1)).status().value());
+        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.modifica("borsa-1", null)).status().value());
+        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.disattiva("borsa-1")).status().value());
         assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.cercaPerAmministrazione("")).status().value());
-        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.dettagliPerAmministrazione(1)).status().value());
-        verify(reale, never()).modifica(1, null);
-        verify(reale, never()).disattiva(1);
+        assertEquals(403, assertThrows(CatalogoException.class, () -> proxy.dettagliPerAmministrazione("borsa-1")).status().value());
+        verify(reale, never()).modifica("borsa-1", null);
+        verify(reale, never()).disattiva("borsa-1");
     }
 
     @Test

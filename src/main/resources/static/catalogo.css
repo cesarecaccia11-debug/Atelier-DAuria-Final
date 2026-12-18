@@ -17,3 +17,10 @@ footer{display:flex;justify-content:space-between;padding:27px clamp(24px,7vw,11
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:850px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product-detail-layout{grid-template-columns:1fr;gap:25px}.detail-image{height:min(105vw,560px)}.detail-info{padding-top:0}.admin-layout{grid-template-columns:1fr}.admin-product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-product-list li+li{border-top:0}}
 @media(max-width:560px){.topbar{height:72px;padding:0 18px}.brand{font-size:12px}nav{gap:14px;font-size:10px}.hero{min-height:435px;padding:72px 24px}.catalog-section{padding:55px 18px 70px}.section-heading{align-items:stretch;flex-direction:column}.product-grid{grid-template-columns:1fr;gap:18px}.product-image{height:370px}.product-info{padding:17px}.detail-main{padding:25px 18px 65px}.admin-main{padding:38px 18px 65px}.admin-heading{align-items:start;gap:16px;flex-direction:column}.admin-heading h1{font-size:40px}.admin-list-panel,.form-panel{padding:18px}.form-two{grid-template-columns:1fr}.size-fields{grid-template-columns:repeat(3,minmax(0,1fr))}footer{padding:23px 18px;font-size:9px}}
+.topbar-home{height:auto;min-height:82px;flex-wrap:wrap;gap:4px 24px;padding-top:12px;padding-bottom:12px}
+.topbar-home nav,.azioni-account{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.home-account{padding:32px clamp(24px,7vw,112px);border-bottom:1px solid var(--line)}
+.home-account h2{margin-bottom:12px}
+.azioni-account a{color:var(--rose-dark);text-decoration:underline}
+.topbar-home [hidden],.home-account [hidden],#stato-account:empty{display:none}
+#dati-accessorio[hidden]{display:none}

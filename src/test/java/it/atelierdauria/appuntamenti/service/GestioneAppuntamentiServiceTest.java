@@ -44,7 +44,7 @@ class GestioneAppuntamentiServiceTest {
     @Test
     void disponibilitaSottraeGliOrariConfermati() {
         when(dao.orariOccupati(SEDE, DATA)).thenReturn(Set.of(ORA));
-        assertThat(service().disponibilita(CLIENTE, SEDE, DATA)).containsExactly(ORA.plusMinutes(30));
+        assertThat(service().disponibilita(CLIENTE, SEDE, DATA).orari()).containsExactly(ORA.plusMinutes(30));
     }
 
     @Test

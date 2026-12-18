@@ -35,12 +35,12 @@ public class CatalogoProtectionProxy implements CatalogoService {
     }
 
     @Override
-    public Optional<ProdottoCatalogo> dettagli(long idProdotto) {
+    public Optional<ProdottoCatalogo> dettagli(String idProdotto) {
         return reale.dettagli(idProdotto);
     }
 
     @Override
-    public Optional<ProdottoCatalogo> dettagliPerAmministrazione(long idProdotto) {
+    public Optional<ProdottoCatalogo> dettagliPerAmministrazione(String idProdotto) {
         richiediAmministratore();
         return reale.dettagliPerAmministrazione(idProdotto);
     }
@@ -58,13 +58,13 @@ public class CatalogoProtectionProxy implements CatalogoService {
     }
 
     @Override
-    public ProdottoCatalogo modifica(long idProdotto, ProdottoInput input) {
+    public ProdottoCatalogo modifica(String idProdotto, ProdottoInput input) {
         richiediAmministratore();
         return reale.modifica(idProdotto, input);
     }
 
     @Override
-    public void disattiva(long idProdotto) {
+    public void disattiva(String idProdotto) {
         richiediAmministratore();
         reale.disattiva(idProdotto);
     }

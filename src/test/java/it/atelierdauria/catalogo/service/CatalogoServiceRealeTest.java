@@ -58,6 +58,28 @@ class CatalogoServiceRealeTest {
     }
 
     @Test
+    void rifiutaValoriCheNonEntranoNelleColonneSql() {
+        assertThrows(CatalogoException.class, () -> service.inserisci(
+                inputAbito("é".repeat(9), BigDecimal.TEN, null, variantiAbito())));
+        assertThrows(CatalogoException.class, () -> service.inserisci(
+                inputAbito("Nome valido", BigDecimal.TEN, "é".repeat(51), variantiAbito())));
+        assertThrows(CatalogoException.class, () -> service.inserisci(
+                inputAbito("Nome valido", new BigDecimal("1E+15"), null, variantiAbito())));
+        assertThrows(CatalogoException.class, () -> service.inserisci(
+                inputAbito("Nome valido", new BigDecimal("1000000000000000.00"), null, variantiAbito())));
+        verifyNoInteractions(dao);
+    }
+
+    @Test
+    void richiedeUnTipoNonVuotoPerLAccessorio() {
+        var input = new ProdottoInput(TipoProdotto.ACCESSORIO, "Borsa", null, null, null, null,
+                BigDecimal.TEN, null, null, " ", List.of(new ProdottoInput.VarianteInput(Taglia.UNICA, 1)));
+        assertTrue(assertThrows(CatalogoException.class, () -> service.inserisci(input))
+                .getMessage().contains("tipo"));
+        verifyNoInteractions(dao);
+    }
+
+    @Test
     void rifiutaQuantitaTagliaMancanteComeNelTc21_4() {
         List<ProdottoInput.VarianteInput> parziali = variantiAbito().stream()
                 .filter(variante -> variante.taglia() != Taglia.M).toList();
@@ -83,13 +105,13 @@ class CatalogoServiceRealeTest {
     @Test
     void inserisceAbitoSenzaImmagineConTutteLeVariantiComeNelTc21_5() {
         var input = inputAbito("Abito Adele", new BigDecimal("350.00"), null, variantiAbito());
-        var salvato = prodotto(42, null, variantiCatalogo());
-        when(dao.inserisci(input)).thenReturn(42L);
-        when(dao.dettagli(42L, true)).thenReturn(Optional.of(salvato));
+        var salvato = prodotto("abito-42", null, variantiCatalogo());
+        when(dao.inserisci(input)).thenReturn("abito-42");
+        when(dao.dettagli("abito-42", true)).thenReturn(Optional.of(salvato));
 
         var risultato = service.inserisci(input);
 
-        assertEquals(42L, risultato.idProdotto());
+        assertEquals("abito-42", risultato.idProdotto());
         assertEquals(6, risultato.varianti().size());
         assertEquals(0, risultato.varianti().getLast().quantitaDisponibile());
         assertFalse(risultato.immagine() != null);
@@ -99,8 +121,8 @@ class CatalogoServiceRealeTest {
     @Test
     void inserisceProdottoConRiferimentoImmagineComeNelTc21_6() {
         var input = inputAbito("Abito Adele", new BigDecimal("350.00"), "/immagini/adele_cover.jpg", variantiAbito());
-        when(dao.inserisci(input)).thenReturn(43L);
-        when(dao.dettagli(43L, true)).thenReturn(Optional.of(prodotto(43, input.immagine(), variantiCatalogo())));
+        when(dao.inserisci(input)).thenReturn("abito-43");
+        when(dao.dettagli("abito-43", true)).thenReturn(Optional.of(prodotto("abito-43", input.immagine(), variantiCatalogo())));
 
         assertEquals("/immagini/adele_cover.jpg", service.inserisci(input).immagine());
     }
@@ -108,37 +130,37 @@ class CatalogoServiceRealeTest {
     @Test
     void richiedeLaTagliaUnicaPerUnAccessorio() {
         var input = new ProdottoInput(TipoProdotto.ACCESSORIO, "Borsa", null, null, null, null,
-                new BigDecimal("120.00"), null, null, List.of(new ProdottoInput.VarianteInput(Taglia.UNICA, 0)));
-        when(dao.inserisci(input)).thenReturn(44L);
-        when(dao.dettagli(44L, true)).thenReturn(Optional.of(new ProdottoCatalogo(44, TipoProdotto.ACCESSORIO,
-                "Borsa", null, null, null, null, input.prezzo(), true, null, null,
-                List.of(new VarianteCatalogo(1, Taglia.UNICA, 0, true)), 0)));
+                new BigDecimal("120.00"), null, null, "Borsa", List.of(new ProdottoInput.VarianteInput(Taglia.UNICA, 0)));
+        when(dao.inserisci(input)).thenReturn("accessorio-44");
+        when(dao.dettagli("accessorio-44", true)).thenReturn(Optional.of(new ProdottoCatalogo("accessorio-44", TipoProdotto.ACCESSORIO,
+                "Borsa", null, null, null, null, input.prezzo(), true, null, null, "Borsa",
+                List.of(new VarianteCatalogo("var-1", Taglia.UNICA, 0, true)), 0)));
 
         assertEquals(Taglia.UNICA, service.inserisci(input).varianti().getFirst().taglia());
     }
 
     @Test
     void modificaProdottoEVarianteInUnUnicoServizio() {
-        var input = inputAbito("Abito Adele aggiornato", new BigDecimal("360.00"), null, variantiAbito());
-        when(dao.modifica(42L, input)).thenReturn(true);
-        when(dao.dettagli(42L, true)).thenReturn(Optional.of(prodotto(42, null, variantiCatalogo())));
+        var input = inputAbito("Abito Alba", new BigDecimal("360.00"), null, variantiAbito());
+        when(dao.modifica("abito-42", input)).thenReturn(true);
+        when(dao.dettagli("abito-42", true)).thenReturn(Optional.of(prodotto("abito-42", null, variantiCatalogo())));
 
-        service.modifica(42L, input);
+        service.modifica("abito-42", input);
 
-        verify(dao).modifica(42L, input);
-        verify(dao).dettagli(42L, true);
+        verify(dao).modifica("abito-42", input);
+        verify(dao).dettagli("abito-42", true);
     }
 
     @Test
     void disattivaProdottoSenzaCancellarlo() {
-        when(dao.disattiva(42L)).thenReturn(true);
-        service.disattiva(42L);
-        verify(dao).disattiva(42L);
+        when(dao.disattiva("abito-42")).thenReturn(true);
+        service.disattiva("abito-42");
+        verify(dao).disattiva("abito-42");
     }
 
     @Test
     void cercaCatalogoSenzaIncludereDisattivati() {
-        when(dao.cerca("sera", false)).thenReturn(List.of(prodotto(42, null, List.of())));
+        when(dao.cerca("sera", false)).thenReturn(List.of(prodotto("abito-42", null, List.of())));
         assertEquals(1, service.cerca("sera").size());
         verify(dao).cerca("sera", false);
     }
@@ -146,7 +168,7 @@ class CatalogoServiceRealeTest {
     private static ProdottoInput inputAbito(String nome, BigDecimal prezzo, String immagine,
                                              List<ProdottoInput.VarianteInput> varianti) {
         return new ProdottoInput(TipoProdotto.ABITO, nome, "Abito da sera", "Blu navy", "Seta",
-                immagine, prezzo, "Armani", "Elegante", varianti);
+                immagine, prezzo, "Armani", "Elegante", null, varianti);
     }
 
     private static List<ProdottoInput.VarianteInput> variantiAbito() {
@@ -156,13 +178,13 @@ class CatalogoServiceRealeTest {
     }
 
     private static List<VarianteCatalogo> variantiCatalogo() {
-        return List.of(new VarianteCatalogo(1, Taglia.XS, 2, true), new VarianteCatalogo(2, Taglia.S, 4, true),
-                new VarianteCatalogo(3, Taglia.M, 8, true), new VarianteCatalogo(4, Taglia.L, 3, true),
-                new VarianteCatalogo(5, Taglia.XL, 1, true), new VarianteCatalogo(6, Taglia.XXL, 0, true));
+        return List.of(new VarianteCatalogo("var-1", Taglia.XS, 2, true), new VarianteCatalogo("var-2", Taglia.S, 4, true),
+                new VarianteCatalogo("var-3", Taglia.M, 8, true), new VarianteCatalogo("var-4", Taglia.L, 3, true),
+                new VarianteCatalogo("var-5", Taglia.XL, 1, true), new VarianteCatalogo("var-6", Taglia.XXL, 0, true));
     }
 
-    private static ProdottoCatalogo prodotto(long id, String immagine, List<VarianteCatalogo> varianti) {
+    private static ProdottoCatalogo prodotto(String id, String immagine, List<VarianteCatalogo> varianti) {
         return new ProdottoCatalogo(id, TipoProdotto.ABITO, "Abito Adele", "Abito da sera", "Blu navy", "Seta",
-                immagine, new BigDecimal("350.00"), true, "Armani", "Elegante", varianti, 18);
+                immagine, new BigDecimal("350.00"), true, "Armani", "Elegante", null, varianti, 18);
     }
 }

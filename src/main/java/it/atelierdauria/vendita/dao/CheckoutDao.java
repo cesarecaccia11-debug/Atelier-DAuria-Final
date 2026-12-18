@@ -10,7 +10,7 @@ import java.sql.SQLException;
 public class CheckoutDao {
     private final JdbcTemplate db;
     public CheckoutDao(JdbcTemplate db) { this.db = db; }
-    public record Esito(Long ordine, Long variante, Integer disponibili) {}
+    public record Esito(Long ordine, String variante, Integer disponibili) {}
     public Esito inoltra(long cliente, Consegna dati) {
         return db.execute((ConnectionCallback<Esito>) conn -> {
             if (!conn.getAutoCommit()) throw new SQLException("Checkout fuori autocommit", "25000", 51002);
@@ -27,7 +27,7 @@ public class CheckoutDao {
                 try (var rs = stmt.executeQuery()) {
                     if (!rs.next()) throw new SQLException("Esito del checkout assente");
                     return new Esito(rs.getObject("IdOrdine", Long.class),
-                            rs.getObject("IdVarianteNonDisponibile", Long.class),
+                            rs.getString("IdVarianteNonDisponibile"),
                             rs.getObject("QuantitaDisponibile", Integer.class));
                 }
             }
