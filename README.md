@@ -95,7 +95,4 @@ Il cookie di sessione è `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione 
 
 ## Collaborazione GitHub
 
-Lavora su un branch dedicato. Prima di ogni push esegui i test e attendi l'approvazione esplicita del proprietario.
-Con i test superati e il push autorizzato, pubblica il branch e apri una Pull Request verso `main`.
-Il merge è manuale e richiede un'approvazione esplicita separata. Non abilitare il merge automatico.
-Vedi [AGENTS.md](AGENTS.md).
+
