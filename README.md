@@ -93,6 +93,4 @@ La homepage `/` mostra il Catalogo e collega `/account.html`, dove si accede o c
 
 Il cookie di sessione è `HttpOnly`, `SameSite=Lax` e `Secure` per impostazione predefinita. Per lo sviluppo locale su HTTP, impostare `SESSION_COOKIE_SECURE=false` nella shell; in ambienti HTTPS mantenere il valore predefinito.
 
-## Collaborazione GitHub
-
 
