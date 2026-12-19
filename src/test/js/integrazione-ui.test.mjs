@@ -5,6 +5,104 @@ import { createContext, SourceTextModule } from "node:vm";
 
 const statici = new URL("../../main/resources/static/", import.meta.url);
 
+test("il seed del catalogo ha 24 prodotti validi e il frontend li mostra senza troncare la lista", async () => {
+    const sql = await readFile(new URL("../../../database/azure-editor/10_catalogo_completo_demo.sql", import.meta.url), "utf8");
+    const righe = sql.split("INSERT @Prodotti VALUES")[1].split(";")[0].trim().split(/\r?\n/);
+    const prodotti = righe.map(riga => {
+        const campi = [...riga.matchAll(/N'((?:[^']|'')*)'|\b(NULL|\d+\.\d+)\b/g)]
+            .map(([, testo, altro]) => testo === undefined ? (altro === "NULL" ? null : Number(altro))
+                : testo.replaceAll("''", "'"));
+        assert.equal(campi.length, 11);
+        const [idProdotto, tipo, nome, descrizione, colore, materiale, immagine, prezzo, designer, stile, tipoAccessorio] = campi;
+        const taglie = tipo === "ABITO" ? ["XS", "S", "M", "L", "XL", "XXL"] : ["UNICA"];
+        return {idProdotto, tipo, nome, descrizione, colore, materiale, immagine, prezzo, designer, stile, tipoAccessorio,
+            quantitaTotale: 6, varianti: taglie.map(taglia => ({taglia, idVariante: idProdotto + "-" + taglia,
+                attiva: true, quantitaDisponibile: 6}))};
+    });
+    assert.equal(prodotti.length, 24);
+    assert.equal(new Set(prodotti.map(p => p.idProdotto)).size, 24);
+    assert.equal(new Set(prodotti.map(p => p.nome.toLowerCase())).size, 24);
+    assert.equal(new Set(prodotti.map(p => p.immagine)).size, 24);
+    assert.equal(prodotti.filter(p => p.tipo === "ABITO").length, 14);
+    assert.equal(prodotti.filter(p => p.tipo === "ACCESSORIO").length, 10);
+    assert.equal(prodotti.flatMap(p => p.varianti).length, 94);
+    const seedPrecedente = await readFile(new URL("../../../database/azure-editor/09_popolamento_demo.sql", import.meta.url), "utf8");
+    const idPrecedenti = [...seedPrecedente.matchAll(/\('(demo-[a-z-]+)',\s*N'(?:ABITO|ACCESSORIO)'/g)];
+    assert.equal(idPrecedenti.length, 4);
+    for (const [, id] of idPrecedenti) assert.ok(prodotti.some(p => p.idProdotto === id), id);
+    assert.match(sql, /\('XS', 3\).*\('XXL', 2\), \('UNICA', 12\)/);
+    assert.match(sql, /v\.IdProdotto = d\.IdProdotto AND v\.Taglia = d\.Taglia/);
+    assert.match(sql, /@ConfermaCommit bit = 0/);
+    assert.deepEqual([...sql.matchAll(/\bINSERT dbo\.(\w+)/g)].map(m => m[1]),
+        ["Prodotto", "Abito", "Accessorio", "VarianteProdotto"]);
+    assert.doesNotMatch(sql, /^\s*(?:UPDATE|DELETE|MERGE|ALTER|DROP)\b/im);
+    for (const p of prodotti) {
+        assert.match(p.idProdotto, /^[a-z0-9][a-z0-9-]{0,254}$/);
+        assert.ok(Buffer.byteLength(p.nome) <= 16 && p.nome.trim() && p.prezzo > 0);
+        assert.ok(p.descrizione.length <= 1000 && p.colore.length <= 100 && Buffer.byteLength(p.materiale) <= 200);
+        if (p.tipo === "ABITO") assert.ok(p.designer && p.stile && p.tipoAccessorio === null);
+        else assert.ok(p.designer === null && p.stile === null && p.tipoAccessorio);
+        assert.match(p.immagine, /^\/images\/atelier\/[a-z0-9-]+\.jpg$/);
+        const foto = await readFile(new URL(p.immagine.slice(1), statici));
+        assert.deepEqual([...foto.subarray(0, 3)], [255, 216, 255], p.immagine);
+    }
+
+    const ricerca = nodo();
+    ricerca.elements = { q: nodo() };
+    const filtri = ["", "ABITO", "ACCESSORIO"].map(collezione => Object.assign(nodo(), {dataset: {collezione}}));
+    const nodi = {"#ricerca-form": ricerca, "[data-collezione]": filtri};
+    const esaurito = {...prodotti[0], quantitaTotale: 0};
+    const origine = "http://localhost:8080";
+    await carica("catalogo.js", nodi, async url => {
+        assert.equal(url, "/api/catalogo?q=");
+        return risposta([esaurito, ...prodotti.slice(1)]);
+    }, {window: {location: {origin: origine}}});
+    const attesaRendering = () => new Promise(resolve => setImmediate(resolve));
+    await attesaRendering();
+    const lista = nodi["#lista-prodotti"];
+    assert.equal(lista.children.length, 24);
+    assert.equal(nodi["#prodotti-evidenza"].children.length, 3);
+    assert.equal(lista.children[0].children[1].children.at(-1).textContent, "Esaurito");
+    for (const [i, scheda] of lista.children.entries()) {
+        const p = prodotti[i];
+        assert.equal(scheda.children[0].children[1].src, origine + p.immagine);
+        const fondo = scheda.children[1].children[3];
+        assert.equal(fondo.children[1].href, "/prodotto.html?id=" + p.idProdotto);
+        assert.equal(fondo.children[0].textContent,
+            new Intl.NumberFormat("it-IT", {style: "currency", currency: "EUR"}).format(p.prezzo));
+    }
+    filtri[1].emetti("click");
+    await attesaRendering();
+    assert.equal(lista.children.length, 14);
+    filtri[2].emetti("click");
+    await attesaRendering();
+    assert.equal(lista.children.length, 10);
+
+    for (const p of prodotti) {
+        const dati = p.idProdotto === esaurito.idProdotto ? {
+            ...esaurito, varianti: p.varianti.map(v => ({...v, quantitaDisponibile: 0}))
+        } : p;
+        const dettagli = {};
+        await carica("prodotto.js", dettagli, async url => {
+            assert.equal(url, "/api/catalogo/" + p.idProdotto);
+            return risposta(dati);
+        }, {window: {location: {origin: origine}}, location: {search: "?id=" + p.idProdotto}});
+        await attesaRendering();
+        const [visuale, info] = dettagli["#dettaglio-prodotto"].children;
+        assert.equal(visuale.children[1].src, origine + p.immagine);
+        assert.equal(info.children[1].textContent, p.nome);
+        const form = info.children.find(elemento => elemento.tag === "form");
+        if (dati.quantitaTotale === 0) {
+            assert.equal(form, undefined);
+            assert.ok(info.children.find(elemento => elemento.tag === "ul").children
+                .every(riga => riga.children[1].textContent === "Esaurito"));
+            continue;
+        }
+        assert.deepEqual(form.children[0].children[0].options.map(option => option.value),
+            ["", ...p.varianti.map(v => v.idVariante)]);
+    }
+});
+
 function nodo() {
     const eventi = new Map();
     return {
@@ -38,7 +136,7 @@ async function carica(percorso, nodi, fetch, ambiente = {}) {
             getElementById: id => nodi[`#${id}`] ??= nodo(),
             createElement: tag => Object.assign(nodo(), { tag })
         },
-        window: pagina, fetch, URLSearchParams, AbortController,
+        window: pagina, fetch, URL, URLSearchParams, AbortController,
         Option: function (text, value) { Object.assign(this, { text, value }); },
         ...ambiente
     });

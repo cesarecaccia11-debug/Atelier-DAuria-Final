@@ -35,6 +35,12 @@ function renderProduct(product) {
   link.setAttribute('aria-label', `Dettagli di ${product.nome}`);
   bottom.append(price, link);
   content.append(type, name, details, bottom);
+  if (product.quantitaTotale === 0) {
+    const disponibilita = document.createElement('p');
+    disponibilita.className = 'availability';
+    disponibilita.textContent = 'Esaurito';
+    content.append(disponibilita);
+  }
   card.append(image, content);
   return card;
 }

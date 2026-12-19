@@ -4,11 +4,18 @@
 
 1. Verifica che il database di sviluppo abbia lo schema definitivo. Apri nella
    sessione di Azure SQL Query Editor il file
-   [09_popolamento_demo.sql](../database/azure-editor/09_popolamento_demo.sql).
-   Esegui il batch intero con `@ConfermaCommit = 0` per provare gli inserimenti
-   e annullarli. Dopo il controllo, esegui il batch con `@ConfermaCommit = 1`.
-   Il risultato atteso è quattro prodotti e quattordici varianti. Le esecuzioni
-   successive con gli stessi prodotti lasciano prezzi e giacenze correnti.
+   [10_catalogo_completo_demo.sql](../database/azure-editor/10_catalogo_completo_demo.sql)
+   sul server `ateliertest` e database `AtelierDAuriaDev`. Esegui l'intero batch
+   con `@ConfermaCommit = 0` e controlla che il risultato indichi
+   `PROVA CON ROLLBACK`, 24 prodotti (14 abiti e 10 accessori), 94 varianti e
+   quanti inserimenti sono previsti. Poi imposta `@ConfermaCommit = 1` ed
+   esegui nuovamente il batch intero. Verifica `COMMIT`. Un'ulteriore prova
+   con `0` deve mostrare zero nuovi prodotti e varianti.
+   Il seed include gli ID del vecchio script 09 e mantiene prezzi, giacenze e
+   stati esistenti. Eventuali altri prodotti restano nel catalogo.
+   Se un nome del seed è già assegnato a un altro ID o un ID del seed è
+   associato a un prodotto con nome o tipo diverso, il batch si annulla.
+   Verifica l'identità del prodotto prima di riprovare.
 2. Usa la [procedura di provisioning](provisioning-amministratore.md). Dopo la
    preparazione del classpath con Maven, avvia
    `java --class-path $classpathAdmin .\tools\GeneraHashAmministratore.java`.
@@ -54,9 +61,14 @@ condividere il payload, le password, gli hash, le email o i valori dei cookie.
 Le immagini sono dimostrative e originali, generate con lo strumento integrato
 ImageGen. Gli asset locali sono in
 [`src/main/resources/static/images/atelier`](../src/main/resources/static/images/atelier).
-I prompt descrivono un interno sartoriale con abito bordeaux, un abito da sera in
-raso bordeaux, un abito in seta avorio, una pochette nera con chiusura in ottone
-e un foulard in seta bordeaux su pietra chiara, tutti senza marchi né testo.
+I prompt del catalogo completo richiedono un singolo articolo fotografato per un
+atelier italiano, senza marchi o testo, con fondo neutro greige e luce diffusa.
+Ogni prompt specifica il modello, il colore, il tessuto o la finitura del
+prodotto corrispondente. Distribuisci gli asset insieme all'app. Il controllo dei
+file del seed si esegue dalla radice del progetto con
+`node --experimental-vm-modules --test src/test/js/*.test.mjs`.
+Azure Query Editor può controllare le righe SQL, mentre i file del progetto
+sono verificati in locale dalla suite JavaScript.
 Per altre immagini usa il caricamento già disponibile nell'area amministrativa.
 Le immagini caricate a runtime si conservano separatamente dal JAR e dal
 repository. Vedi [archiviazione immagini](CATALOGO.md#immagini).
