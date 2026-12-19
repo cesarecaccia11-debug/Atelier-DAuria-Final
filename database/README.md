@@ -29,6 +29,15 @@ if ($LASTEXITCODE -eq 0) {
 
 ## Migrazione di un database esistente
 
+Se anche i due clienti di prova possono essere eliminati, usare la
+[reinizializzazione completa](azure-editor/REINIZIALIZZAZIONE.md) per ripartire
+con tutte le tabelle vuote sul database esistente.
+
+Per aggiornare `AtelierDAuriaDev` con due soli clienti e le altre dieci tabelle
+vuote, seguire la [procedura selettiva in Query Editor](azure-editor/AGGIORNAMENTO-SELETTIVO.md).
+Lo script `03_migrazione_catalogo.sql` resta disponibile per altri casi in cui
+è necessario mantenere dati di Catalogo o Vendite.
+
 1. Confrontare colonne, PK, FK, indici, vista e procedura con lo schema precedente tramite il catalogo di sistema. Verificare anche i riferimenti da applicazioni, job e SQL dinamico, che possono sfuggire al controllo automatico delle dipendenze.
 2. Predisporre un punto di ripristino, provare il recupero su una copia isolata e concordare una finestra di manutenzione. Sospendere le scritture di Catalogo e Vendite prima di applicare la modifica. Il binario precedente usa le vecchie colonne e chiavi, quindi applicazione e database vanno aggiornati nella stessa finestra.
 3. Nella stessa sessione SQL creare `#TipiAccessorio (IdProdotto BIGINT NOT NULL PRIMARY KEY, Tipo NVARCHAR(255) NOT NULL)` e caricarvi, con parametri, un tipo merceologico approvato per ogni accessorio esistente. Su un database privo di accessori la mappatura è vuota. Per i nomi, riferimenti immagine o altri campi oltre i nuovi limiti, concordare valori compatibili e conservare gli originali nel piano di recupero. Lo script si interrompe su valori troppo lunghi e su mappature incomplete.

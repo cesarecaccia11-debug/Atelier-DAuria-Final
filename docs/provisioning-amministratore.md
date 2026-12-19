@@ -1,21 +1,23 @@
 # Creare il primo amministratore
 
-La registrazione pubblica crea account in `dbo.UtenteRegistrato` con ruolo applicativo
-`CLIENTE`. Il login riconosce gli amministratori da `dbo.Amministratore`, in cui lo
-schema SQL ammette il ruolo `AMMINISTRATORE`. Il provisioning è un'operazione
-manuale riservata al responsabile del database.
+Il primo amministratore si crea con un comando interattivo di manutenzione
+separato dall'avvio di Spring Boot. La registrazione pubblica continua a creare
+clienti, mentre l'amministratore è registrato in `dbo.Amministratore` con ruolo
+`AMMINISTRATORE`.
 
-1. Ottieni l'approvazione per l'istanza Azure SQL di destinazione. Usa una connessione
-   cifrata con verifica del certificato e un'identità autorizzata a leggere l'anagrafica
-   e inserire in `dbo.Amministratore`. Sospendi le registrazioni e gli aggiornamenti email
-   dei clienti per la durata dell'inserimento, così il controllo su entrambe le tabelle
-   rimane valido anche rispetto alle richieste già in corso.
-2. Scegli una password unica e casuale di almeno 16 caratteri con un gestore di password.
-   Da un terminale PowerShell interattivo nella radice del progetto, genera l'hash
-   Argon2id con la stessa libreria e gli stessi parametri del login. Usa il
-   classpath registrato dai test Maven, disponibili dopo `.\mvnw.cmd clean test`.
+1. Dopo la [verifica dello schema ricostruito](../database/azure-editor/RICOSTRUZIONE.md),
+   ottieni l'approvazione per l'inserimento su `ateliertest / AtelierDAuriaDev`.
+   Usa un'identità SQL autorizzata a leggere le due tabelle utenti e inserire in
+   `dbo.Amministratore`, nel contesto delle autorizzazioni già approvate. Tieni
+   sospesi registrazioni e aggiornamenti email per la durata del provisioning.
+2. Scegli una password per l'amministratore di almeno 16 caratteri da conservare
+   nel gestore di password. In un terminale PowerShell interattivo, senza
+   trascrizione, esegui dalla radice con JDK 25. I test forniscono il classpath
+   con le dipendenze JDBC e Argon2 usate dall'applicazione.
 
    ```powershell
+   .\mvnw.cmd clean test
+   if ($LASTEXITCODE -ne 0) { throw 'Test Maven non riusciti.' }
    $reportArgon = 'target/surefire-reports/TEST-it.atelierdauria.utenti.service.ArgonPasswordEncoderTest.xml'
    $risultatoArgon = [xml](Get-Content -Raw -LiteralPath $reportArgon)
    $classpathAdmin = ($risultatoArgon.testsuite.properties.property |
@@ -23,33 +25,18 @@ manuale riservata al responsabile del database.
    java --class-path $classpathAdmin .\tools\GeneraHashAmministratore.java
    ```
 
-   Il programma legge la password senza mostrarla e stampa solo l'hash. Tratta l'hash
-   come materiale sensibile e trasferiscilo direttamente al client SQL tramite parametri.
-   Evita di salvarlo in file, nella cronologia del terminale o in chat.
-3. Esegui il seguente batch con un client SQL che supporti i parametri associati al
-   comando. Associa `@CF` (nvarchar(16)), `@Email` (nvarchar(255)), `@Nome` e
-   `@Cognome` (nvarchar(100)) e `@PasswordHash` (nvarchar(255)). Usa il codice fiscale,
-   il nome e l'email dell'amministratore autorizzato. Il batch non modifica account esistenti.
-
-   ```sql
-   SET XACT_ABORT ON;
-   BEGIN TRANSACTION;
-
-   IF EXISTS (SELECT 1 FROM dbo.UtenteRegistrato WITH (UPDLOCK, HOLDLOCK) WHERE Email = @Email)
-      OR EXISTS (SELECT 1 FROM dbo.Amministratore WITH (UPDLOCK, HOLDLOCK) WHERE Email = @Email OR CF = @CF)
-       THROW 50001, N'Email o codice fiscale già utilizzati.', 1;
-
-   INSERT INTO dbo.Amministratore (CF, Email, Nome, Cognome, PasswordHash, Ruolo)
-   VALUES (@CF, @Email, @Nome, @Cognome, @PasswordHash, N'AMMINISTRATORE');
-
-   COMMIT TRANSACTION;
-   ```
-
-4. Verifica l'accesso tramite `/account.html` su HTTPS. Dopo il ritorno alla homepage,
-   `GET /api/utenti/me` deve rispondere 200 con ruolo `AMMINISTRATORE`.
-   Apri l'area amministrativa e controlla che Catalogo, Agenda e Ordini ricevuti
-   siano consultabili. Dopo il logout, verifica che `GET /api/utenti/me` e
-   `GET /api/admin/catalogo` restituiscano 401. Verifica infine che un cliente autenticato
-   riceva 403 su `GET /api/admin/catalogo`.
-
-Non serve uno script di migrazione per lo schema condiviso nel repository.
+3. Digita `CREA PRIMO AMMINISTRATORE`. Inserisci codice fiscale, nome, cognome,
+   email, password applicativa e conferma. Inserisci quindi utente e password
+   della connessione Azure SQL. Gli input sensibili sono letti senza eco.
+   Il comando verifica TLS, destinazione e schema, usa l'encoder Argon2id comune
+   e passa l'hash direttamente al DAO con SQL parametrizzato e una transazione.
+   La password applicativa e l'hash non compaiono nell'output.
+4. Verifica l'esito prima di riprovare, soprattutto dopo una disconnessione.
+   Il comando consente solo il primo amministratore e rifiuta l'email già
+   assegnata a un cliente. I vincoli e i trigger del database restano attivi.
+5. Accedi con il nuovo amministratore da `/account.html` su HTTPS.
+   `GET /api/utenti/me` deve restituire 200 con ruolo `AMMINISTRATORE`.
+   Verifica che la homepage mostri l'area amministrativa e che Catalogo,
+   Agenda e Ordini ricevuti siano consultabili. Dopo il logout verifica
+   il 401 sulle relative API. Un cliente autenticato deve ricevere 403
+   e non vedere il collegamento amministrativo.

@@ -33,6 +33,10 @@ import java.nio.charset.StandardCharsets;
 public class SicurezzaUtentiConfiguration {
     @Bean
     PasswordEncoder passwordEncoder() {
+        return encoderArgon2();
+    }
+
+    public static PasswordEncoder encoderArgon2() {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
     }
 
@@ -71,7 +75,8 @@ public class SicurezzaUtentiConfiguration {
                         .requestMatchers("/admin.html", "/api/admin/**", "/api/vendite/admin/**",
                                 "/appuntamenti/api/agenda/**").hasRole("AMMINISTRATORE")
                         .requestMatchers("/appuntamenti/api/prenotazioni/**", "/api/vendite/checkout",
-                                "/api/vendite/ordini/**").hasRole("CLIENTE")
+                                "/api/vendite/ordini/**", "/api/vendite/carrello", "/api/vendite/carrello/**",
+                                "/api/vendite/varianti").hasRole("CLIENTE")
                         .requestMatchers("/appuntamenti", "/appuntamenti/**").hasAnyRole("CLIENTE", "AMMINISTRATORE")
                         .anyRequest().permitAll())
                 .exceptionHandling(errors -> errors

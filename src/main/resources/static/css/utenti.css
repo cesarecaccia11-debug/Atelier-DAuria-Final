@@ -62,3 +62,14 @@ footer { padding: 1rem; color: var(--muted); text-align: center; }
     .account-heading { align-items: flex-start; }
 }
 [hidden] { display: none !important; }
+.campo-password { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem; gap: .35rem; align-items: center; }
+.campo-password label { grid-column: 1 / -1; }
+.campo-password input { width: 100%; }
+.occhio-password { position: relative; width: 2.5rem; height: 2.5rem; padding: 0; background: transparent; color: #612c40; border: 1px solid #bcabb0; }
+.occhio-password::before { content: ""; position: absolute; inset: 14px 10px; border: 1.5px solid currentColor; border-radius: 65%; }
+.occhio-password::after { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: currentColor; }
+.occhio-password[aria-pressed="true"] { background: #eedeeb; }
+.requisiti-password { margin: 0; padding: 0; list-style: none; font-size: .82rem; }
+.requisiti-password li::before { content: "○"; margin-right: .5rem; }
+.requisiti-password li.soddisfatto::before { content: "✓"; color: #2e6447; }
+.errore-password { color: #922b43; margin: 0; font-size: .9rem; }

@@ -20,9 +20,14 @@ application-local.*
 application-secrets.*
 credentials.*
 secrets.*
+*.bacpac
+*.dacpac
 *.key
 *.pfx
 *.p12
 
 .DS_Store
 Thumbs.db
+
+# Immagini del catalogo caricate a runtime
+/uploads/catalogo/

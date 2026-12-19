@@ -70,7 +70,7 @@ class CarrelloTest {
         verify(dao).rimuovi(7,"variante-2");
     }
     @Test void totaleDecimale() {
-        var variante = new Carrello.Variante("variante-2","Abito",Taglia.M,new BigDecimal("9.7123"));
+        var variante = new Carrello.Variante("variante-2","Abito",Taglia.M,new BigDecimal("9.7123"), null);
         when(dao.righe(7)).thenReturn(List.of(new Carrello.Riga(variante,3)));
         assertEquals(new BigDecimal("29.1369"),service.carrello().subtotale());
     }

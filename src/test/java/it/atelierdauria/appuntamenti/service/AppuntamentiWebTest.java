@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -171,6 +172,42 @@ class AppuntamentiWebTest {
     }
 
     @Test
+    void laFasciaECondivisaTraClientiERitornaLiberaDopoLAnnullamento() throws Exception {
+        var primo = accedi(Autenticazione.Ruolo.CLIENTE);
+        long secondoId = CLIENTE + 1;
+        var secondo = accedi(Autenticazione.Ruolo.CLIENTE, "secondo@example.invalid", Long.toString(secondoId));
+        var occupata = new AtomicBoolean();
+        when(dao.orariOccupati(SEDE, DATA)).thenAnswer(lettura -> occupata.get() ? Set.of(ORA) : Set.of());
+        when(dao.inserisci(CLIENTE, SEDE, FASCIA, null)).thenAnswer(inserimento -> {
+            occupata.set(true);
+            return Optional.of(confermato(FASCIA));
+        });
+        when(dao.inserisci(secondoId, SEDE, FASCIA, null)).thenThrow(new DuplicateKeyException("fascia"));
+        when(dao.annulla(ID, CLIENTE)).thenAnswer(annullamento -> {
+            occupata.set(false);
+            return Optional.of(new Appuntamento(ID, CLIENTE, SEDE, FASCIA, null, StatoAppuntamento.ANNULLATO));
+        });
+
+        var disponibilita = get(API + "/disponibilita").session(secondo.sessione()).param("data", DATA.toString());
+        mvc.perform(disponibilita).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attributes.orari[0]").value("10:00:00"));
+        String richiesta = prenota(DATA.toString(), ORA.toString());
+        mvc.perform(primo.usa(post(API + "/prenotazioni")).contentType(JSON_API).content(richiesta))
+                .andExpect(status().isCreated());
+        mvc.perform(disponibilita).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attributes.orari[0]").value("10:30:00"))
+                .andExpect(jsonPath("$.data.attributes.occupati[0]").value("10:00:00"));
+        mvc.perform(secondo.usa(post(API + "/prenotazioni")).contentType(JSON_API).content(richiesta))
+                .andExpect(status().isConflict());
+        mvc.perform(primo.usa(patch(API + "/prenotazioni/" + ID)).contentType(JSON_API)
+                        .content(aggiorna(ID, "\"stato\":\"ANNULLATO\"")))
+                .andExpect(status().isOk());
+        mvc.perform(disponibilita).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attributes.orari[0]").value("10:00:00"))
+                .andExpect(jsonPath("$.data.attributes.occupati").isEmpty());
+    }
+
+    @Test
     void rf_ga_3_4_clientePuoLeggereEAnnullareSoltantoIlProprioAppuntamento() throws Exception {
         var accesso = accedi(Autenticazione.Ruolo.CLIENTE);
         when(dao.delCliente(CLIENTE)).thenReturn(List.of(confermato(FASCIA)));
@@ -230,7 +267,7 @@ class AppuntamentiWebTest {
     @Test
     void registrazioneCreaUnaSessioneClienteChePersisteTraLePagine() throws Exception {
         var iniziale = csrf(new MockHttpSession());
-        String materialeTest = UUID.randomUUID().toString();
+        String materialeTest = "Demo!7" + UUID.randomUUID();
         when(utentiDao.creaCliente(any(), startsWith("$argon2id$"))).thenReturn(Long.toString(CLIENTE));
         preparaCliente();
         var risposta = mvc.perform(iniziale.usa(post(UTENTI + "/registrazione")).contentType(JSON_API).content("""
@@ -288,15 +325,19 @@ class AppuntamentiWebTest {
     }
 
     private Accesso accedi(Autenticazione.Ruolo ruolo) throws Exception {
+        String id = ruolo == Autenticazione.Ruolo.CLIENTE ? Long.toString(CLIENTE) : "CF-TEST";
+        return accedi(ruolo, EMAIL, id);
+    }
+
+    private Accesso accedi(Autenticazione.Ruolo ruolo, String email, String id) throws Exception {
         var iniziale = csrf(new MockHttpSession());
         String materialeTest = UUID.randomUUID().toString();
-        String id = ruolo == Autenticazione.Ruolo.CLIENTE ? Long.toString(CLIENTE) : "CF-TEST";
-        when(utentiDao.trovaCredenziale(EMAIL)).thenReturn(Optional.of(
+        when(utentiDao.trovaCredenziale(email)).thenReturn(Optional.of(
                 new CredenzialeAccount(id, encoder.encode(materialeTest), ruolo, true)));
         when(utentiDao.identitaAttiva(id, ruolo)).thenReturn(true);
         var risposta = mvc.perform(iniziale.usa(post(UTENTI + "/login")).contentType(JSON_API).content("""
                 {"data":{"type":"credenziali","attributes":{"email":"%s","password":"%s"}}}
-                """.formatted(EMAIL, materialeTest)))
+                """.formatted(email, materialeTest)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.attributes.ruolo").value(ruolo.name()))
                 .andReturn();
         return csrf((MockHttpSession) risposta.getRequest().getSession(false));

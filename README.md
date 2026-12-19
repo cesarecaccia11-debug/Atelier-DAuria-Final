@@ -24,6 +24,10 @@ Appuntamenti usa la sessione Spring Security del modulo Utenti e indirizza i vis
 
 ### Regole dell’agenda
 
+Per la dimostrazione, avviare con il profilo `demo` (`$env:SPRING_PROFILES_ACTIVE = 'demo'` in PowerShell).
+Il profilo configura la sola sede Atelier d’Auria con fasce di 30 minuti dalle 10:00 alle 13:00,
+dal lunedì al sabato, nel fuso Europe/Rome. Vedi la [guida demo](docs/demo-consegna.md).
+
 Configurare l’agenda in un file YAML esterno, per esempio tramite `SPRING_CONFIG_ADDITIONAL_LOCATION`. Indicare una sola sede per la prenotazione cliente, con nome, fuso, giorni, intervalli, durata ed eccezioni confermati dall’atelier. Il blocco seguente è un esempio. L’applicazione parte con agenda vuota se il blocco manca.
 
 ```yaml

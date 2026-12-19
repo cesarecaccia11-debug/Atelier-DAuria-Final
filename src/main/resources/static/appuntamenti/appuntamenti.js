@@ -25,7 +25,7 @@ function mostra(messaggio, destinazione = esito, errore = false) {
 
 async function api(percorso, metodo = "GET", data, signal) {
     const headers = {Accept: tipoJson};
-    const opzioni = {method: metodo, headers, signal};
+    const opzioni = {method: metodo, headers, signal, cache: "no-store"};
     if (data) {
         headers["Content-Type"] = tipoJson;
         headers["X-XSRF-TOKEN"] = csrf;
@@ -84,13 +84,18 @@ function aggiornaFasce(form, leggiSede = () => null) {
             if (questaRicerca.signal.aborted) {
                 return;
             }
-            const orari = documento.data.attributes.orari;
+            const {orari, occupati = []} = documento.data.attributes;
             resetFasce(orari.length ? "Scegli una fascia oraria" : "Nessuna fascia oraria disponibile");
-            for (const valore of orari) {
-                ora.add(new Option(valore.slice(0, 5), valore));
+            const fasceOccupate = new Set(occupati);
+            for (const valore of [...orari, ...occupati].sort()) {
+                const occupata = fasceOccupate.has(valore);
+                const orario = valore.slice(0, 5);
+                const opzione = new Option(occupata ? orario + " · Occupata" : orario, valore);
+                opzione.disabled = occupata;
+                ora.add(opzione);
             }
-            ora.disabled = !orari.length;
-            if (ora.disabled) {
+            ora.disabled = !orari.length && !occupati.length;
+            if (!orari.length) {
                 mostra("Scegli un’altra data per vedere le fasce libere.", messaggio);
             }
         } catch (errore) {

@@ -1,29 +1,18 @@
+import { immagineProdotto } from "./js/immagine-prodotto.js";
+
 const list = document.querySelector('#lista-prodotti');
 const statusMessage = document.querySelector('#stato-catalogo');
-
-function safeImage(reference) {
-  if (!reference) return null;
-  try {
-    const url = new URL(reference, window.location.origin);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+const featuredSection = document.querySelector('#in-evidenza');
+const featured = document.querySelector('#prodotti-evidenza');
+const search = document.querySelector('#ricerca-form');
+const filters = document.querySelectorAll('[data-collezione]');
+let categoria = '';
+let ricercaInCorso;
 
 function renderProduct(product) {
   const card = document.createElement('article');
   card.className = 'product-card';
-  const image = document.createElement('div');
-  image.className = 'product-image';
-  image.setAttribute('aria-hidden', 'true');
-  const imageUrl = safeImage(product.immagine);
-  if (imageUrl) {
-    image.style.backgroundImage = `linear-gradient(180deg, transparent 70%, rgba(32, 27, 24, .12)), url("${imageUrl.replaceAll('"', '%22')}")`;
-    image.classList.add('has-image');
-  } else {
-    image.textContent = product.tipo === 'ABITO' ? 'A' : '✳';
-  }
+  const image = immagineProdotto(product.immagine, 'product-image');
   const content = document.createElement('div');
   content.className = 'product-info';
   const type = document.createElement('p');
@@ -43,6 +32,7 @@ function renderProduct(product) {
   link.className = 'text-link';
   link.href = `/prodotto.html?id=${encodeURIComponent(product.idProdotto)}`;
   link.textContent = 'Dettagli';
+  link.setAttribute('aria-label', `Dettagli di ${product.nome}`);
   bottom.append(price, link);
   content.append(type, name, details, bottom);
   card.append(image, content);
@@ -50,26 +40,45 @@ function renderProduct(product) {
 }
 
 async function loadCatalog(query = '') {
+  ricercaInCorso?.abort();
+  const ricerca = new AbortController();
+  ricercaInCorso = ricerca;
   statusMessage.textContent = 'Caricamento della collezione…';
   list.replaceChildren();
   try {
-    const response = await fetch(`/api/catalogo?q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
+    const response = await fetch(`/api/catalogo?q=${encodeURIComponent(query)}`, {
+      headers: { Accept: 'application/json' }, signal: ricerca.signal
+    });
     if (!response.ok) throw new Error('Non è stato possibile caricare il catalogo. Riprova tra poco.');
-    const products = await response.json();
+    const risultati = await response.json();
+    if (ricerca.signal.aborted) return;
+    if (!query && !categoria) {
+      const selezione = risultati.filter(p => p.quantitaTotale > 0 && p.immagine).slice(0, 3);
+      featured.replaceChildren(...selezione.map(renderProduct));
+      featuredSection.hidden = !selezione.length;
+    }
+    const products = categoria ? risultati.filter(prodotto => prodotto.tipo === categoria) : risultati;
     if (products.length === 0) {
-      statusMessage.textContent = query ? 'Nessun prodotto corrisponde alla ricerca.' : 'La collezione non contiene ancora prodotti.';
+      statusMessage.textContent = query || categoria ? 'Nessun prodotto corrisponde alla selezione.' : 'La collezione non contiene ancora prodotti.';
       return;
     }
     statusMessage.textContent = `${products.length} ${products.length === 1 ? 'prodotto' : 'prodotti'} in collezione`;
     list.replaceChildren(...products.map(renderProduct));
   } catch (error) {
-    statusMessage.textContent = error.message;
+    if (!ricerca.signal.aborted) statusMessage.textContent = error.message;
   }
 }
 
-document.querySelector('#ricerca-form').addEventListener('submit', (event) => {
+search.addEventListener('submit', (event) => {
   event.preventDefault();
   loadCatalog(new FormData(event.currentTarget).get('q').trim());
 });
+for (const filtro of filters) {
+  filtro.addEventListener('click', () => {
+    categoria = filtro.dataset.collezione;
+    for (const voce of filters) voce.setAttribute('aria-pressed', String(voce === filtro));
+    loadCatalog(search.elements.q.value.trim());
+  });
+}
 
 loadCatalog();

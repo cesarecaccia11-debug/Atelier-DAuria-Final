@@ -24,3 +24,56 @@ footer{display:flex;justify-content:space-between;padding:27px clamp(24px,7vw,11
 .azioni-account a{color:var(--rose-dark);text-decoration:underline}
 .topbar-home [hidden],.home-account [hidden],#stato-account:empty{display:none}
 #dati-accessorio[hidden]{display:none}
+
+[hidden]{display:none!important}
+:root{--rose-dark:#682c3f;--muted:#6d625c;--paper:#fbf8f2;--line:#e4d9d0}
+:focus-visible{outline:2px solid #883e54;outline-offset:4px}
+.topbar-home{padding-inline:clamp(20px,5vw,84px)}
+.hero{display:grid;grid-template-columns:1.04fr 1fr;min-height:0;padding:0;background:#f2eade;align-items:stretch}
+.hero-content{align-self:center;padding:clamp(42px,8vw,130px) clamp(24px,6vw,112px)}
+.hero-content h1{font-size:clamp(47px,7vw,107px);letter-spacing:-.055em;line-height:.96}
+.hero-content h1 em{letter-spacing:-.06em}
+.hero-copy{font-size:clamp(15px,1.3vw,19px);max-width:31ch;margin-bottom:32px}
+.hero-visual{position:relative;min-height:clamp(380px,46vw,760px);background:#694251;overflow:hidden}
+.hero-visual img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+.studio-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.studio-button{display:inline-block;background:var(--rose-dark);color:#fff;padding:13px 20px;font-size:.81rem;font-weight:600;transition:background .18s ease}
+.studio-button:hover{background:#4f2130}
+.studio-section{padding:clamp(44px,6.6vw,104px) clamp(24px,7vw,112px)}
+.studio-section h2,.catalog-section h2{font-size:clamp(32px,4.2vw,58px);letter-spacing:-.035em}
+.section-atelier,.appuntamento-studio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(22px,6vw,100px)}
+.section-atelier{border-bottom:1px solid var(--line)}
+.section-atelier>p,.appuntamento-studio p:not(.eyebrow){font-size:clamp(16px,1.4vw,20px);color:var(--muted);max-width:48ch;margin:0}
+.featured-section{background:#f4ede3}
+.catalog-section{padding-top:clamp(46px,6vw,92px);padding-bottom:clamp(46px,6vw,92px)}
+.filtri-catalogo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.filtri-catalogo button{background:transparent;border:1px solid #bcaaa5;color:var(--ink);font:inherit;font-size:.83rem;padding:7px 14px;cursor:pointer}
+.filtri-catalogo button[aria-pressed=true]{color:#fff;background:var(--rose-dark);border-color:var(--rose-dark)}
+.product-image{position:relative;overflow:hidden;height:auto;aspect-ratio:4/5}
+.product-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .28s ease}
+.product-card:hover img{transform:scale(1.025)}
+.product-card{border:1px solid var(--line)}
+.detail-image{min-height:0}
+.form-acquisto{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:24px}
+.form-acquisto label{display:grid;gap:4px;font-size:.85rem}
+.form-acquisto input,.form-acquisto select{border:1px solid #bcaaa5;background:#fff;padding:9px;font:inherit}
+.form-acquisto input{width:5rem}
+.form-acquisto button:disabled{opacity:.55;cursor:default}
+.purchase-status{margin:18px 0 0;color:var(--rose-dark)}
+.purchase-status:empty{display:none}
+.purchase-status a{text-decoration:underline}
+.appuntamento-studio{background:#eee3da}
+.appuntamento-studio h2{margin-bottom:14px}
+.appuntamento-studio .studio-button{margin-top:22px}
+.servizi-studio a{display:grid;gap:3px;padding:14px 0;border-bottom:1px solid #c8b7ae}
+.servizi-studio a:first-child{border-top:1px solid #c8b7ae}
+.servizi-studio strong{color:var(--rose-dark)}
+.servizi-studio span{color:var(--muted);font-size:.92rem}
+.studio-footer{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:#41232c;color:#f9eee5;padding-block:42px;font-size:.95rem;letter-spacing:normal}
+.studio-footer .eyebrow{color:#e2c2bf}
+.studio-footer address{display:grid;justify-items:start;gap:5px;font-style:normal}
+.studio-footer address p{margin:0}
+.studio-footer a{text-decoration:underline}
+@media(max-width:850px){.hero-content{padding-inline:clamp(24px,4vw,55px)}.studio-actions{gap:14px}}
+@media(max-width:640px){.hero,.section-atelier,.appuntamento-studio,.studio-footer{grid-template-columns:1fr}.hero{padding:0;min-height:0}.hero-visual{min-height:0;aspect-ratio:5/4}.hero-content{padding:42px 24px}.hero-content h1{font-size:clamp(47px,12vw,72px)}.studio-footer{padding:34px 24px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.product-image img,.studio-button{transition:none}}

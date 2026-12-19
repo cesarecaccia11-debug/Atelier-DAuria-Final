@@ -5,12 +5,16 @@ import it.atelierdauria.utenti.service.CredenzialeAccount;
 import it.atelierdauria.utenti.service.DatiAggiornamentoProfilo;
 import it.atelierdauria.utenti.service.DatiRegistrazioneCliente;
 import it.atelierdauria.utenti.service.ProfiloCliente;
+import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,21 +26,31 @@ public class UtenteRegistratoDao {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public String creaCliente(DatiRegistrazioneCliente dati, String passwordHash) {
-        Long id = jdbcTemplate.queryForObject("""
+        var chiave = new GeneratedKeyHolder();
+        int inseriti = jdbcTemplate.update(connection -> {
+            var statement = connection.prepareStatement("""
                 INSERT INTO dbo.UtenteRegistrato
                     (Email, Nome, Cognome, PasswordHash, DataDiNascita, Indirizzo,
                      PrefissoTelefonico, Telefono)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-                SELECT CONVERT(bigint, SCOPE_IDENTITY());
-                """, Long.class,
-                dati.email().trim(), dati.nome().trim(), dati.cognome().trim(), passwordHash,
-                Date.valueOf(dati.dataDiNascita()), dati.indirizzo().trim(),
-                dati.prefissoTelefonico().trim(), dati.telefono().trim());
-        if (id == null) {
-            throw new IllegalStateException("Il database non ha restituito l'identificativo cliente.");
+                """, Statement.RETURN_GENERATED_KEYS);
+            statement.setNString(1, dati.email().trim());
+            statement.setNString(2, dati.nome().trim());
+            statement.setNString(3, dati.cognome().trim());
+            statement.setNString(4, passwordHash);
+            statement.setDate(5, Date.valueOf(dati.dataDiNascita()));
+            statement.setNString(6, dati.indirizzo().trim());
+            statement.setNString(7, dati.prefissoTelefonico().trim());
+            statement.setNString(8, dati.telefono().trim());
+            return statement;
+        }, chiave);
+        Number id = chiave.getKey();
+        if (inseriti != 1 || id == null) {
+            throw new DataRetrievalFailureException("Il database non ha restituito l'identificativo cliente.");
         }
-        return id.toString();
+        return Long.toString(id.longValue());
     }
 
     public boolean emailInUso(String email) {
@@ -45,6 +59,15 @@ public class UtenteRegistratoDao {
                      + (SELECT COUNT(*) FROM dbo.Amministratore WHERE Email = ?)
                 """, Integer.class, email, email);
         return count != null && count > 0;
+    }
+
+    public int creaPrimoAmministratore(String cf, String nome, String cognome, String email, String passwordHash) {
+        return jdbcTemplate.update("""
+                INSERT INTO dbo.Amministratore (CF, Nome, Cognome, Email, PasswordHash, Ruolo)
+                SELECT ?, ?, ?, ?, ?, N'AMMINISTRATORE'
+                WHERE NOT EXISTS (SELECT 1 FROM dbo.Amministratore WITH (UPDLOCK, HOLDLOCK))
+                  AND NOT EXISTS (SELECT 1 FROM dbo.UtenteRegistrato WITH (UPDLOCK, HOLDLOCK) WHERE Email = ?)
+                """, cf, nome, cognome, email, passwordHash, email);
     }
 
     public boolean emailInUsoPerAltroCliente(String email, String idCliente) {

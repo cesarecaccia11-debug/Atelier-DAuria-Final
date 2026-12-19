@@ -1,0 +1,25 @@
+atelier:
+  appuntamenti:
+    sedi:
+      - nome: Atelier d’Auria
+        fuso-orario: Europe/Rome
+        durata-minuti: 30
+        intervalli:
+          - giorno: MONDAY
+            inizio: "10:00"
+            fine: "13:00"
+          - giorno: TUESDAY
+            inizio: "10:00"
+            fine: "13:00"
+          - giorno: WEDNESDAY
+            inizio: "10:00"
+            fine: "13:00"
+          - giorno: THURSDAY
+            inizio: "10:00"
+            fine: "13:00"
+          - giorno: FRIDAY
+            inizio: "10:00"
+            fine: "13:00"
+          - giorno: SATURDAY
+            inizio: "10:00"
+            fine: "13:00"
