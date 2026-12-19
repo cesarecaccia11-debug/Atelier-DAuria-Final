@@ -106,6 +106,28 @@ class UtentiServiceTest {
     }
 
     @Test
+    void rifiutaPasswordDebolePrimaDiConsultareIlDatabase() {
+        String[] nonValide = {"Ab1!", "minuscola1!", "MAIUSCOLA1!", "SenzaNumero!", "SenzaSimbolo1",
+                "Ab1!" + "a".repeat(125)};
+        for (String password : nonValide) {
+            assertThatThrownBy(() -> UtentiService.validaPassword(chars(password), chars(password)))
+                    .isInstanceOf(DatiNonValidiException.class);
+        }
+        UtentiService.validaPassword(chars("Ésempio7?"), chars("Ésempio7?"));
+    }
+
+    @Test
+    void traduceIlConflittoDelTriggerSenzaRileggereLAccount() {
+        DatiRegistrazioneCliente dati = datiValidi();
+        when(passwordEncoder.encode(any(CharSequence.class))).thenReturn("$argon2id$v=19$hash");
+        when(utentiDao.creaCliente(any(), anyString())).thenThrow(
+                new DataAccessResourceFailureException("fixture", new java.sql.SQLException("fixture", "S0001", 51001)));
+
+        assertThatThrownBy(() -> service.registraCliente(dati)).isInstanceOf(EmailGiaUtilizzataException.class);
+        verify(utentiDao).emailInUso("arianna@example.com");
+    }
+
+    @Test
     void rifiutaEmailGiaUsata() {
         DatiRegistrazioneCliente dati = datiValidi();
         when(utentiDao.emailInUso("arianna@example.com")).thenReturn(true);

@@ -15,11 +15,11 @@ public class CarrelloDao {
 
     private Variante variante(ResultSet rs) throws SQLException {
         return new Variante(rs.getString("IdVariante"), rs.getString("Nome"),
-                Taglia.valueOf(rs.getString("Taglia")), rs.getBigDecimal("Prezzo"));
+                Taglia.valueOf(rs.getString("Taglia")), rs.getBigDecimal("Prezzo"), rs.getString("img"));
     }
     public List<Variante> varianti() {
         return db.query("""
-                SELECT v.IdVariante, p.Nome, v.Taglia, p.Prezzo
+                SELECT v.IdVariante, p.Nome, v.Taglia, p.Prezzo, p.img
                 FROM dbo.VarianteProdotto v JOIN dbo.Prodotto p ON p.IdProdotto=v.IdProdotto
                 WHERE v.Attiva=1 AND p.Attivo=1 AND v.[QuantitàDisp]>0
                 ORDER BY p.Nome, v.IdVariante
@@ -27,7 +27,7 @@ public class CarrelloDao {
     }
     public List<Riga> righe(long cliente) {
         return db.query("""
-                SELECT v.IdVariante, p.Nome, v.Taglia, p.Prezzo, r.Quantita
+                SELECT v.IdVariante, p.Nome, v.Taglia, p.Prezzo, p.img, r.Quantita
                 FROM dbo.RigaCarrello r JOIN dbo.VarianteProdotto v ON v.IdVariante=r.IdVariante
                 JOIN dbo.Prodotto p ON p.IdProdotto=v.IdProdotto
                 WHERE r.IdCliente=? ORDER BY r.IdVariante

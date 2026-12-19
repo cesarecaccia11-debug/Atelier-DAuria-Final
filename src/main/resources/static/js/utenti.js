@@ -5,6 +5,46 @@ const JSON_API = "application/vnd.api+json";
 const message = document.querySelector("#message");
 const guestView = document.querySelector("#guest-view");
 const accountView = document.querySelector("#account-view");
+const passwordRegistrazione = document.querySelector("#password-reg");
+const confermaRegistrazione = document.querySelector("#conferma-password-reg");
+const erroreConferma = document.querySelector("#errore-conferma-password");
+const messaggioRequisiti = "Usa da 8 a 128 caratteri con una maiuscola, una minuscola, un numero e un carattere speciale.";
+const messaggioConferma = "Le password inserite non coincidono.";
+const indicatori = document.querySelectorAll("[data-requisito]");
+
+function requisitiPassword(valore) {
+    return {
+        lunghezza: valore.length >= 8 && valore.length <= 128,
+        maiuscola: /\p{Lu}/u.test(valore),
+        minuscola: /\p{Ll}/u.test(valore),
+        numero: /\p{Nd}/u.test(valore),
+        speciale: /[\p{P}\p{S}]/u.test(valore)
+    };
+}
+
+function validaRegistrazione() {
+    const valore = passwordRegistrazione.value;
+    const conferma = confermaRegistrazione.value;
+    const requisiti = requisitiPassword(valore);
+    for (const indicatore of indicatori) {
+        indicatore.classList.toggle("soddisfatto", requisiti[indicatore.dataset.requisito]);
+    }
+    const coincide = valore === conferma;
+    erroreConferma.hidden = !conferma || coincide;
+    passwordRegistrazione.setCustomValidity(!valore || Object.values(requisiti).every(Boolean) ? "" : messaggioRequisiti);
+    confermaRegistrazione.setCustomValidity(!conferma || coincide ? "" : messaggioConferma);
+}
+
+passwordRegistrazione.addEventListener("input", validaRegistrazione);
+confermaRegistrazione.addEventListener("input", validaRegistrazione);
+document.querySelectorAll(".occhio-password").forEach(pulsante => {
+    const campo = document.getElementById(pulsante.getAttribute("aria-controls"));
+    pulsante.addEventListener("click", () => {
+        const mostra = campo.type === "password";
+        campo.type = mostra ? "text" : "password";
+        pulsante.setAttribute("aria-pressed", String(mostra));
+    });
+});
 
 function mostraMessaggio(testo, tipo = "") {
     message.textContent = testo;
@@ -88,6 +128,8 @@ function tornaAllaHome(form) {
 document.querySelector("#registration-form").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
+    validaRegistrazione();
+    if (!form.reportValidity()) return;
     const dati = attributi(form);
     dati.dataDiNascita = dati.dataDiNascita || null;
     try {

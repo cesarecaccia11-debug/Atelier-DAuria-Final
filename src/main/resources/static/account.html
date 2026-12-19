@@ -6,11 +6,12 @@
     <meta name="description" content="Accedi o crea il tuo account Atelier d'Auria.">
     <title>Account | Atelier d'Auria</title>
     <link rel="stylesheet" href="/css/utenti.css">
+    <link rel="stylesheet" href="/css/marchio.css">
     <script src="/js/utenti.js" type="module"></script>
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="/">Atelier d'Auria</a>
+    <a class="atelier-marchio" href="/" aria-label="Atelier d&rsquo;Auria, pagina iniziale">ATELIER <span>D&rsquo;AURIA</span></a>
     <span>Il tuo account</span>
 </header>
 <main class="page-shell">
@@ -27,7 +28,11 @@
             <h2>Accedi</h2>
             <form id="login-form">
                 <label>Email <input name="email" type="email" maxlength="255" autocomplete="email" required></label>
-                <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                <div class="campo-password">
+                    <label for="password-accesso">Password</label>
+                    <input id="password-accesso" name="password" type="password" autocomplete="current-password" required>
+                    <button class="occhio-password" type="button" aria-controls="password-accesso" aria-label="Mostra password di accesso" aria-pressed="false"></button>
+                </div>
                 <button type="submit">Accedi</button>
             </form>
         </article>
@@ -46,8 +51,24 @@
                 </div>
                 <label>Indirizzo <input name="indirizzo" maxlength="255" autocomplete="street-address" required></label>
                 <label>Data di nascita <input name="dataDiNascita" type="date" required></label>
-                <label>Password <input name="password" type="password" autocomplete="new-password" required></label>
-                <label>Conferma password <input name="confermaPassword" type="password" autocomplete="new-password" required></label>
+                <div class="campo-password">
+                    <label for="password-reg">Password</label>
+                    <input id="password-reg" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="requisiti-password" required>
+                    <button class="occhio-password" type="button" aria-controls="password-reg" aria-label="Mostra password di registrazione" aria-pressed="false"></button>
+                </div>
+                <ul id="requisiti-password" class="requisiti-password">
+                    <li data-requisito="lunghezza">Da 8 a 128 caratteri</li>
+                    <li data-requisito="maiuscola">Una lettera maiuscola</li>
+                    <li data-requisito="minuscola">Una lettera minuscola</li>
+                    <li data-requisito="numero">Un numero</li>
+                    <li data-requisito="speciale">Un carattere speciale</li>
+                </ul>
+                <div class="campo-password">
+                    <label for="conferma-password-reg">Conferma password</label>
+                    <input id="conferma-password-reg" name="confermaPassword" type="password" autocomplete="new-password" maxlength="128" aria-describedby="errore-conferma-password" required>
+                    <button class="occhio-password" type="button" aria-controls="conferma-password-reg" aria-label="Mostra conferma password" aria-pressed="false"></button>
+                </div>
+                <p id="errore-conferma-password" class="errore-password" aria-live="polite" hidden>Le password inserite non coincidono.</p>
                 <button type="submit">Registrati</button>
             </form>
         </article>
@@ -77,8 +98,9 @@
             <details>
                 <summary>Cambia password (facoltativo)</summary>
                     <label>Password attuale <input name="passwordCorrente" type="password" autocomplete="current-password"></label>
-                <label>Nuova password <input name="nuovaPassword" type="password" autocomplete="new-password"></label>
-                <label>Conferma nuova password <input name="confermaNuovaPassword" type="password" autocomplete="new-password"></label>
+                <label>Nuova password <input name="nuovaPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128"></label>
+                <p>Usa da 8 a 128 caratteri, con maiuscola, minuscola, numero e carattere speciale.</p>
+                <label>Conferma nuova password <input name="confermaNuovaPassword" type="password" autocomplete="new-password" maxlength="128"></label>
             </details>
             <button type="submit">Salva le modifiche</button>
         </form>

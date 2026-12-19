@@ -19,7 +19,10 @@ Il Catalogo legge il principal dal contesto Spring Security popolato dalla sessi
 
 ## Immagini
 
-Il database conserva in `Prodotto.img` il riferimento all'immagine, lungo al massimo 100 byte UTF-8. Il JSON espone il riferimento come `immagine`. Il caricamento accetta PNG e JPEG validi fino a 5 MB. I file vengono salvati fuori dal repository sotto `./uploads/catalogo`; il percorso può essere sostituito con la variabile d'ambiente `CATALOGO_IMMAGINI_DIRECTORY`. L'applicazione li serve sotto `/catalogo-images/`. In distribuzione il percorso deve essere su uno storage persistente condiviso da tutte le istanze dell'applicazione.
+Il database conserva in `Prodotto.img` il riferimento all'immagine, lungo al massimo 100 byte UTF-8. Il JSON espone il riferimento come `immagine`.
+
+- Le foto di home e catalogo demo sono asset versionabili del progetto in `src/main/resources/static/images/atelier/`. Spring le include nel JAR e le serve sotto `/images/atelier/`. Il seed `09_popolamento_demo.sql` usa questi URL.
+- Il caricamento amministrativo accetta PNG e JPEG validi fino a 5 MB. I file sono dati dell'applicazione, salvati per impostazione predefinita in `./uploads/catalogo` (escluso da Git) e serviti sotto `/catalogo-images/`. Per una distribuzione con più istanze, impostare `CATALOGO_IMMAGINI_DIRECTORY` su uno storage persistente condiviso e includere quella cartella nel backup insieme al database.
 
 ## Persistenza e test
 

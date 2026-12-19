@@ -4,6 +4,8 @@ import it.atelierdauria.utenti.service.AccountNonTrovatoException;
 import it.atelierdauria.utenti.service.DatiNonValidiException;
 import it.atelierdauria.utenti.service.EmailGiaUtilizzataException;
 import it.atelierdauria.utenti.service.ErroreUtenti;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,10 +14,12 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.sql.SQLException;
 
 @RestControllerAdvice(basePackageClasses = UtentiController.class)
 public class UtentiExceptionHandler {
     private static final MediaType JSON_API = MediaType.parseMediaType("application/vnd.api+json");
+    private static final Logger LOG = LoggerFactory.getLogger(UtentiExceptionHandler.class);
 
     @ExceptionHandler(DatiNonValidiException.class)
     ResponseEntity<JsonApiResponse> datiNonValidi(DatiNonValidiException ex) {
@@ -38,9 +42,9 @@ public class UtentiExceptionHandler {
     }
 
     @ExceptionHandler(ErroreUtenti.class)
-    ResponseEntity<JsonApiResponse> erroreApplicativo() {
-        return errore(HttpStatus.SERVICE_UNAVAILABLE, "Operazione non completata",
-                "Non è stato possibile completare l'operazione. Riprova più tardi.");
+    ResponseEntity<JsonApiResponse> erroreApplicativo(ErroreUtenti ex) {
+        diagnostica(ex);
+        return errore(HttpStatus.SERVICE_UNAVAILABLE, "Operazione non completata", ex.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -50,9 +54,22 @@ public class UtentiExceptionHandler {
     }
 
     @ExceptionHandler(DataAccessException.class)
-    ResponseEntity<JsonApiResponse> erroreDatabase() {
+    ResponseEntity<JsonApiResponse> erroreDatabase(DataAccessException ex) {
+        diagnostica(ex);
         return errore(HttpStatus.SERVICE_UNAVAILABLE, "Servizio non disponibile",
                 "Non è stato possibile accedere ai dati. Riprova più tardi.");
+    }
+
+    private static void diagnostica(RuntimeException errore) {
+        Throwable causa = errore;
+        while (causa.getCause() != null && !(causa instanceof SQLException)) {
+            causa = causa.getCause();
+        }
+        if (causa instanceof SQLException sql) {
+            LOG.warn("Persistenza Utenti: SQLState={}, codice={}", sql.getSQLState(), sql.getErrorCode());
+        } else {
+            LOG.warn("Persistenza Utenti: eccezione={}", causa.getClass().getSimpleName());
+        }
     }
 
     private static ResponseEntity<JsonApiResponse> errore(HttpStatus status, String titolo, String dettaglio) {

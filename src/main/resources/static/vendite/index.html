@@ -1,10 +1,35 @@
 <!doctype html>
-<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carrello · Atelier d’Auria</title><link rel="stylesheet" href="vendite.css">
-<header><a href="/">Atelier d’Auria</a><nav><a href="ordini.html">I miei ordini</a><a href="/account.html">Il tuo account</a></nav></header>
-<main><h1>Il tuo carrello</h1><p role="status" id="stato"></p>
-<form id="aggiunta"><label>Prodotto e variante<select id="varianti" required></select></label>
-<label>Quantità<input id="quantita" type="number" value="1" min="1" step="1" required></label><button>Aggiungi</button></form>
-<section id="righe" aria-label="Articoli nel carrello"></section><p id="totale"></p>
-<a class="azione" href="checkout.html">Procedi alla consegna</a></main>
-<script type="module" src="carrello.js"></script></html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carrello · Atelier d’Auria</title>
+    <link rel="stylesheet" href="vendite.css">
+    <link rel="stylesheet" href="/css/marchio.css">
+    <script type="module" src="carrello.js"></script>
+</head>
+<body>
+<header><a class="atelier-marchio" href="/" aria-label="Atelier d&rsquo;Auria, pagina iniziale">ATELIER <span>D&rsquo;AURIA</span></a><nav aria-label="Navigazione principale"><a href="/#prodotti">Catalogo</a><a href="ordini.html">I miei ordini</a><a href="/account.html">Il tuo account</a></nav></header>
+<main>
+    <h1>Il tuo carrello</h1>
+    <p role="status" id="stato">Caricamento…</p>
+    <section class="panel" id="carrello-ospite" aria-label="Accesso al carrello" hidden>
+        <p>Accedi per continuare.</p>
+        <a class="azione" href="/account.html#login-form">Accedi o registrati</a>
+    </section>
+    <section class="panel" id="carrello-vuoto" aria-label="Carrello vuoto" hidden>
+        <p>Il tuo carrello è vuoto. Aggiungi i prodotti che ami per visualizzarli qui.</p>
+        <a class="azione" href="/#prodotti">Esplora il catalogo</a>
+    </section>
+    <section class="carrello-pieno" id="carrello-pieno" aria-label="Articoli nel carrello" hidden>
+        <div id="righe"></div>
+        <div class="riepilogo-carrello">
+            <p id="totale"></p>
+            <a class="azione" href="checkout.html">Procedi alla consegna</a>
+        </div>
+    </section>
+    <button id="riprova-carrello" type="button" hidden>Riprova</button>
+</main>
+<footer class="footer-vendite"><a href="/#contatti">Atelier d’Auria · Contatti</a></footer>
+</body>
+</html>

@@ -5,15 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dettaglio prodotto | Atelier d'Auria</title>
   <link rel="stylesheet" href="/catalogo.css">
-  <script src="/prodotto.js" defer></script>
+    <link rel="stylesheet" href="/css/marchio.css">
+  <script src="/prodotto.js" type="module"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/">ATELIER <span>D'AURIA</span></a><nav aria-label="Navigazione principale"><a href="/">Collezione</a><a href="/vendite/index.html">Carrello</a></nav></header>
+  <header class="topbar"><a class="atelier-marchio" href="/" aria-label="Atelier d&rsquo;Auria, pagina iniziale">ATELIER <span>D&rsquo;AURIA</span></a><nav aria-label="Navigazione principale"><a href="/">Collezione</a><a href="/vendite/index.html">Carrello</a></nav></header>
   <main class="detail-main">
     <a class="back-link" href="/">← Torna alla collezione</a>
     <p id="stato-prodotto" class="status" role="status" aria-live="polite">Caricamento prodotto…</p>
     <article id="dettaglio-prodotto" class="product-detail-layout"></article>
+    <p id="stato" role="status" class="purchase-status"></p>
+    <a id="accesso-acquisto" class="text-link" href="/account.html#login-form" hidden>Accedi o registrati</a>
   </main>
-  <footer><span>ATELIER D'AURIA</span><span>Eleganza, con misura.</span></footer>
+  <footer><span>ATELIER D'AURIA</span><a href="/#contatti">Contatti</a></footer>
 </body>
 </html>

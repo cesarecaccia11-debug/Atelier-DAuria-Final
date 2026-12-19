@@ -3,7 +3,13 @@ package it.atelierdauria.appuntamenti.service;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.io.ClassPathResource;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -24,6 +30,22 @@ class AgendaAppuntamentiTest {
             intervallo(DayOfWeek.MONDAY, "09:00", "11:15"),
             intervallo(DayOfWeek.MONDAY, "14:00", "15:00")), Set.of(LocalDate.parse("2026-11-16")));
     private final AgendaAppuntamenti agenda = new AgendaAppuntamenti(new RegoleAgenda(List.of(SEDE)), ORA);
+
+    @Test
+    void ilProfiloDemoOffreUnaSedeConFasceFutureDaLunediASabato() throws IOException {
+        var yaml = new YamlPropertySourceLoader().load("demo", new ClassPathResource("application-demo.yml"));
+        var regole = new Binder(ConfigurationPropertySources.from(yaml))
+                .bind("atelier.appuntamenti", Bindable.of(RegoleAgenda.class)).get();
+        var agendaDemo = new AgendaAppuntamenti(regole, ORA);
+        assertThat(agendaDemo.sedi()).containsExactly("Atelier d’Auria");
+        var sede = agendaDemo.sede(null);
+        var lunedi = LocalDate.parse("2026-11-16");
+        for (int giorno = 0; giorno < 6; giorno++) {
+            assertThat(agendaDemo.fasce(sede, lunedi.plusDays(giorno))).hasSize(6)
+                    .startsWith(LocalTime.of(10, 0)).endsWith(LocalTime.of(12, 30));
+        }
+        assertThat(agendaDemo.fasce(sede, lunedi.plusDays(6))).isEmpty();
+    }
 
     @Test
     void restituisceSoloFasceFutureCompleteNeiDueIntervalli() {

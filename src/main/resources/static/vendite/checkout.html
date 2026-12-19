@@ -1,16 +1,52 @@
 <!doctype html>
-<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consegna · Atelier d’Auria</title><link rel="stylesheet" href="vendite.css">
-<header><a href="/">Atelier d’Auria</a><nav><a href="index.html">Carrello</a><a href="ordini.html">I miei ordini</a></nav></header>
-<main><h1>Consegna</h1><p role="status" id="stato"></p><form id="consegna">
-<label>Destinatario<input name="destinatario" maxlength="100" required autocomplete="name"></label>
-<label>Indirizzo<input name="indirizzo" maxlength="255" required></label>
-<label>Numero civico<input name="numeroCivico" maxlength="20" required></label>
-<label>CAP<input name="cap" maxlength="16" required autocomplete="postal-code"></label>
-<label>Comune<input name="comune" maxlength="100" required></label>
-<label>Provincia<input name="provincia" maxlength="100" required></label>
-<label>Telefono<input type="tel" name="telefono" maxlength="30" required autocomplete="tel"></label>
-<button>Rivedi ordine</button></form>
-<section class="panel" id="riepilogo" hidden><h2>Riepilogo ordine</h2><div id="dati"></div>
-<button id="modifica">Modifica consegna</button> <button id="conferma">Conferma ordine</button></section>
-</main><script type="module" src="checkout.js"></script></html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consegna · Atelier d&rsquo;Auria</title>
+    <link rel="stylesheet" href="vendite.css">
+    <link rel="stylesheet" href="/css/marchio.css">
+    <script type="module" src="checkout.js"></script>
+</head>
+<body>
+<header>
+    <a class="atelier-marchio" href="/" aria-label="Atelier d&rsquo;Auria, pagina iniziale">ATELIER <span>D&rsquo;AURIA</span></a>
+    <nav aria-label="Navigazione principale">
+        <a href="index.html">Carrello</a>
+        <a href="ordini.html">I miei ordini</a>
+    </nav>
+</header>
+<main class="checkout">
+    <h1>Consegna</h1>
+    <p role="status" id="stato">Caricamento…</p>
+    <a id="accesso-checkout" href="/account.html#login-form" class="azione" hidden>Accedi o registrati</a>
+    <div class="checkout-layout">
+        <form class="checkout-card" id="consegna" aria-labelledby="titolo-indirizzo" hidden>
+            <h2 id="titolo-indirizzo">Indirizzo di consegna</h2>
+            <p>Potrai controllare i dati prima di confermare l&rsquo;ordine.</p>
+            <label>Destinatario<input name="destinatario" maxlength="100" required autocomplete="shipping name"></label>
+            <label>Indirizzo<input name="indirizzo" maxlength="255" required autocomplete="shipping address-line1"></label>
+            <label>Numero civico<input name="numeroCivico" maxlength="20" required></label>
+            <label>CAP<input name="cap" maxlength="16" required autocomplete="shipping postal-code"></label>
+            <label>Comune<input name="comune" maxlength="100" required autocomplete="shipping address-level2"></label>
+            <label>Provincia<input name="provincia" maxlength="100" required autocomplete="shipping address-level1"></label>
+            <label>Telefono<input type="tel" name="telefono" maxlength="30" required autocomplete="shipping tel"></label>
+            <button type="submit">Rivedi ordine <span aria-hidden="true">→</span></button>
+        </form>
+        <section class="checkout-card" id="riepilogo" aria-labelledby="titolo-verifica" hidden>
+            <h2 id="titolo-verifica" tabindex="-1">Verifica la consegna</h2>
+            <dl id="dati"></dl>
+            <div class="checkout-comandi">
+                <button type="button" class="checkout-secondario" id="modifica">Modifica consegna</button>
+                <button type="button" id="conferma">Conferma ordine</button>
+            </div>
+        </section>
+        <aside class="checkout-card checkout-ordine" id="ordine" aria-labelledby="titolo-ordine" hidden>
+            <h2 id="titolo-ordine">Il tuo ordine</h2>
+            <ul id="articoli-ordine"></ul>
+            <p class="checkout-subtotale">Subtotale <strong id="subtotale-ordine"></strong></p>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

@@ -7,3 +7,52 @@ label{display:grid;gap:.3rem}input,select,button{font:inherit;padding:.5rem;bord
 button,.azione{background:#43332b;color:white;padding:.55rem 1rem;cursor:pointer}button:disabled{opacity:.55}
 input[type=number]{width:5rem}article strong{flex:1;min-width:9rem}p[role=status]{color:#72452c}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.5rem}dd{margin:0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.azione{display:inline-block;text-decoration:none;background:#60283a}
+.footer-vendite{max-width:66rem;margin:3rem auto 0;padding:1.5rem;border-top:1px solid #dbd3c8}
+.riga-carrello{display:grid;grid-template-columns:6rem minmax(9rem,1fr) auto auto;gap:1.25rem}
+.foto-carrello{position:relative;display:grid;place-items:center;aspect-ratio:4/5;background:#e9dfd4;color:#785b4e;font-size:2rem;overflow:hidden}
+.foto-carrello img{position:absolute;width:100%;height:100%;object-fit:cover}
+.dettagli-riga h2{margin:0;font-size:1.3rem;font-weight:400}.dettagli-riga p{margin:.25rem 0}
+.comandi-riga,.riepilogo-carrello{display:flex;align-items:end;gap:.5rem;flex-wrap:wrap}
+.riepilogo-carrello{justify-content:flex-end;align-items:center;gap:1.5rem;border-top:1px solid #dbd3c8;padding-top:1rem}
+@media(max-width:760px){.riga-carrello{grid-template-columns:5rem minmax(0,1fr)}.comandi-riga{grid-column:1/-1}.riga-carrello strong{grid-column:1/-1}}
+
+header nav a {text-decoration:none}
+header nav a:hover, header nav a:focus-visible {color:#872f4a;text-decoration:underline;text-underline-offset:.25em}
+
+.checkout {padding-bottom:clamp(2rem,7vw,5rem)}
+.checkout h1 {color:#49232c;margin:clamp(1rem,4vw,2.5rem) 0 1.25rem}
+.checkout #stato:empty {display:none}
+.checkout-layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);align-items:start}
+.checkout-card {
+    display:grid;
+    gap:1rem;
+    margin:0;
+    padding:clamp(1rem,3vw,2rem);
+    border:1px solid #dbd3c8;
+    border-radius:.4rem;
+    background:#fffdf9;
+    box-shadow:0 .6rem 1.6rem #49232c0a;
+}
+.checkout-card h2 {margin:0;color:#49232c;font-size:clamp(1.35rem,3vw,2rem);font-weight:400}
+.checkout-card p {margin:0}
+.checkout-card label {font:500 .9rem/1.5 system-ui,sans-serif}
+.checkout-card input {width:100%;min-height:2.75rem;background:#fff;color:#352a25;border-radius:.2rem}
+.checkout-card button {justify-self:start;min-height:2.75rem;background:#60283a;border:1px solid #60283a;border-radius:.2rem}
+.checkout-card button:hover:not(:disabled) {background:#78364c}
+.checkout-card button span {margin-inline-start:.5rem}
+.checkout-card :focus-visible {outline:2px solid #872f4a;outline-offset:3px}
+.checkout-card .checkout-secondario {background:transparent;color:#60283a}
+.checkout-card .checkout-secondario:hover:not(:disabled) {background:#f4e3e4}
+.checkout-comandi {display:flex;flex-wrap:wrap;gap:.75rem}
+.checkout-ordine {background:#f2e9df;border-top:.2rem solid #60283a}
+.checkout-ordine ul {list-style:none;padding:0;margin:0}
+.checkout-ordine li,.checkout-subtotale {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.75rem 0;border-top:1px solid #d6c6b7}
+.checkout-ordine li span {overflow-wrap:anywhere}
+.checkout-ordine li strong,.checkout-subtotale strong {white-space:nowrap}
+.checkout-subtotale {color:#49232c;padding-bottom:0}
+@media(max-width:680px) {
+    .checkout-layout {grid-template-columns:minmax(0,1fr)}
+    .checkout-card button {width:100%}
+}

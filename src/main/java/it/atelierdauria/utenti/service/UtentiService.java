@@ -2,10 +2,12 @@ package it.atelierdauria.utenti.service;
 
 import it.atelierdauria.utenti.dao.UtenteRegistratoDao;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.nio.CharBuffer;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -13,6 +15,8 @@ import java.util.regex.Pattern;
 @Service
 public class UtentiService {
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+$");
+    private static final Pattern REQUISITI_PASSWORD = Pattern.compile(
+            "(?s)(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\p{Nd})(?=.*[\\p{P}\\p{S}]).*");
 
     private final UtenteRegistratoDao utentiDao;
     private final PasswordEncoder passwordEncoder;
@@ -49,8 +53,7 @@ public class UtentiService {
                     normalizzati.dataDiNascita(), normalizzati.indirizzo(),
                     normalizzati.prefissoTelefonico(), normalizzati.telefono());
         } catch (DataAccessException ex) {
-            if (dati.email() != null && !dati.email().isBlank()
-                    && emailInUsoDopoErroreRegistrazione(dati.email().trim())) {
+            if (emailDuplicata(ex)) {
                 throw new EmailGiaUtilizzataException();
             }
             throw new ErroreUtenti("Non è stato possibile completare la registrazione.", ex);
@@ -138,7 +141,12 @@ public class UtentiService {
             differenza |= caratterePassword ^ carattereConferma;
         }
         if (differenza != 0) {
-            throw new DatiNonValidiException("La password e la conferma non coincidono.");
+            throw new DatiNonValidiException("Le password inserite non coincidono.");
+        }
+        if (password.length < 8 || password.length > 128
+                || !REQUISITI_PASSWORD.matcher(CharBuffer.wrap(password)).matches()) {
+            throw new DatiNonValidiException(
+                    "Usa da 8 a 128 caratteri con una maiuscola, una minuscola, un numero e un carattere speciale.");
         }
     }
 
@@ -175,12 +183,18 @@ public class UtentiService {
         }
     }
 
-    private boolean emailInUsoDopoErroreRegistrazione(String email) {
-        try {
-            return utentiDao.emailInUso(email);
-        } catch (DataAccessException ignored) {
-            return false;
+    private static boolean emailDuplicata(DataAccessException errore) {
+        if (errore instanceof DuplicateKeyException) return true;
+        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SQLException sql) {
+                for (Throwable dettaglio : sql) {
+                    if (dettaglio instanceof SQLException esito
+                            && (esito.getErrorCode() == 2601 || esito.getErrorCode() == 2627
+                            || esito.getErrorCode() == 51001)) return true;
+                }
+            }
         }
+        return false;
     }
 
     private static void azzera(char[] password) {
