@@ -91,6 +91,31 @@ Per l'avvio configura le variabili d'ambiente nella shell o nell'IDE.
 La configurazione JDBC usa la porta 1433, la cifratura e la verifica del certificato del server.
 Non salvare credenziali nel repository.
 
+## Deployment su Render
+
+Crea un **Web Service** con runtime **Docker** collegato alla repository. Usa la
+radice del repository come contesto e `./Dockerfile` come percorso del
+Dockerfile. Lascia vuoto il comando Docker personalizzato per usare
+l'entrypoint dell'immagine. L'app ascolta su `0.0.0.0` e usa `PORT` se
+presente, altrimenti `8080`. Puoi usare `/` come percorso di health check HTTP.
+
+Imposta `AZURE_SQL_HOST` (solo hostname), `AZURE_SQL_DATABASE`,
+`AZURE_SQL_USERNAME` e `AZURE_SQL_PASSWORD` nelle variabili del servizio Render.
+Il driver usa una connessione cifrata e convalida il certificato del server.
+Il cookie di sessione resta Secure per impostazione predefinita.
+Per la demo degli appuntamenti, imposta anche `SPRING_PROFILES_ACTIVE=demo`.
+
+Le foto incluse nel progetto sono servite dal JAR. Per conservare le immagini
+caricate dall'admin attraverso i redeploy, configura un disco persistente e
+imposta `CATALOGO_IMMAGINI_DIRECTORY` su una directory scrivibile dall'utente
+`atelier` sotto il punto di montaggio.
+
+Per verificare la compilazione dell'immagine da una macchina con Docker:
+
+```powershell
+docker build -t atelier-dauria:local .
+```
+
 ## Gestione Utenti
 
 La homepage `/` mostra il Catalogo e collega `/account.html`, dove si accede o ci si registra. Dopo l'accesso si torna alla homepage. Da «Il tuo account» i clienti possono aprire il profilo, aggiornarlo o disattivare l'account. Le API Utenti usano JSON:API 1.1 e sessioni HTTP protette da CSRF. Le password sono salvate come hash Argon2id. Per creare un'utenza amministrativa, seguire la [procedura di provisioning](docs/provisioning-amministratore.md).

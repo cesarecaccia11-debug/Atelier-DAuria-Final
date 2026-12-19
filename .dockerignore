@@ -1,0 +1,22 @@
+# Include only the files needed by the Maven build.
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties
+!src/
+!src/**
+
+# Keep local configuration and credentials outside the build context.
+**/.env
+**/.env.*
+**/.envrc
+**/application-local.*
+**/application-secrets.*
+**/credentials.*
+**/secrets.*
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.pem
